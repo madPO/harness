@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ChangesController } from "../herdr/mods/t3-changes/controller.js";
-import { perform, readPrevious, readSnapshot, type Exec } from "../herdr/mods/t3-changes/git.js";
-import type { Location } from "../herdr/mods/t3-changes/model.js";
+import { ChangesController } from "../herdr/mods/madpo-changes/controller.js";
+import { perform, readPrevious, readSnapshot, type Exec } from "../herdr/mods/madpo-changes/git.js";
+import type { Location } from "../herdr/mods/madpo-changes/model.js";
 
 const roots: string[] = [];
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" };

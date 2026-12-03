@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { branchTree, contextKey, parseRefs, repositoryKey, treeRows, type Branch, type Location } from "../herdr/mods/t3-branches/model.js";
-import { readSnapshot, READ, REFS, type Exec, type GitResult } from "../herdr/mods/t3-branches/git.js";
-import { BranchesController } from "../herdr/mods/t3-branches/controller.js";
-import { resolveContext } from "../herdr/mods/t3-branches/context.js";
+import { branchTree, contextKey, parseRefs, repositoryKey, treeRows, type Branch, type Location } from "../herdr/mods/madpo-branches/model.js";
+import { readSnapshot, READ, REFS, type Exec, type GitResult } from "../herdr/mods/madpo-branches/git.js";
+import { BranchesController } from "../herdr/mods/madpo-branches/controller.js";
+import { resolveContext } from "../herdr/mods/madpo-branches/context.js";
 
 const roots: string[] = [];
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" };
@@ -462,7 +462,7 @@ test("Branches native rows support interaction, scrolling, and pin storage outsi
     };
     const settle = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
     // Platform-only imports must load after native mocks register; static imports run before mock registration.
-    const { default: BranchesView } = await import(${JSON.stringify(new URL("../herdr/mods/t3-branches/main.js", import.meta.url).href)});
+    const { default: BranchesView } = await import(${JSON.stringify(new URL("../herdr/mods/madpo-branches/main.js", import.meta.url).href)});
     const mount = async () => {
       const view = new BranchesView(); view.init({}, cx); await settle();
       assert.equal(view.part.controller.snapshot.state, "ready");

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { actionItems, executeBranchAction, readActionContext, readRebaseTodo, type ActionContext } from "../herdr/mods/t3-branches/actions.js";
-import { readSnapshot, type Exec, type GitResult } from "../herdr/mods/t3-branches/git.js";
-import type { Location } from "../herdr/mods/t3-branches/model.js";
+import { actionItems, executeBranchAction, readActionContext, readRebaseTodo, type ActionContext } from "../herdr/mods/madpo-branches/actions.js";
+import { readSnapshot, type Exec, type GitResult } from "../herdr/mods/madpo-branches/git.js";
+import type { Location } from "../herdr/mods/madpo-branches/model.js";
 
 const roots: string[] = [];
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" };

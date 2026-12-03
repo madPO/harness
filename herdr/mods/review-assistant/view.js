@@ -9,7 +9,7 @@ const PICKER = { button: "review-target-branch", select: "review-branch-select",
 const ACTIONS = { button: "review-actions", select: "review-actions-select", popup: "review-actions-popup",
   list: "review-actions-list", width: 240, context: "ReviewActionsMenu" };
 const ACTIONS_TAB = "review_actions_tab", ACTIONS_BACK_TAB = "review_actions_back_tab";
-const NO_ACTIONS = "No saved actions. Add an action in Actions on the T3 toolbar.";
+const NO_ACTIONS = "No saved actions. Add an action in Actions on the Madpo toolbar.";
 const EMPTY_ACTIONS = [];
 const SEARCH_LABEL = "Search branches";
 const SEARCH_CONTEXT = "ReviewBranchSearch";
@@ -624,7 +624,7 @@ function reviewLauncher(view, t, model) {
   const feedback = model.launcherMessage ?? (comparing ? "Comparing branches…"
     : selectedLauncher ? null
     : launcherOptions.length ? "Choose a review action in Actions to inspect its arguments."
-    : "Add an action in Actions on the T3 toolbar to enable Compare.");
+    : "Add an action in Actions on the Madpo toolbar to enable Compare.");
 
   return v_flex().id("review-launcher").min_w(0).gap(6).role("group").accessibility_label("Review launcher")
     .child(heading("Review launcher"))

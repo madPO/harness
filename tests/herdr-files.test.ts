@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveContext } from "../herdr/mods/t3-files/context.js";
+import { resolveContext } from "../herdr/mods/madpo-files/context.js";
 
 const space = (id: string, active = false, machine: string | null = null) => ({ id, active, machine, folder: "/startup", tabs: [{ id: `${id}-tab` }] });
 const focus = (id: string, cwd: string | null = null) => ({ space: id, tab: `${id}-tab`, pane: `${id}-pane`, cwd, terminal: "term" });
@@ -108,7 +108,7 @@ SCENARIO
 `;
 
 async function nativeCase(scenario: string) {
-  const source = nativeHarness.replace("MAIN_URL", JSON.stringify(new URL("../herdr/mods/t3-files/main.js", import.meta.url).href))
+  const source = nativeHarness.replace("MAIN_URL", JSON.stringify(new URL("../herdr/mods/madpo-files/main.js", import.meta.url).href))
     .replace("SCENARIO", scenario);
   const process = Bun.spawn([Bun.which("bun")!, "--eval", source], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);

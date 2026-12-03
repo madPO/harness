@@ -14,7 +14,7 @@ This document specifies implementation work. No extension implementation or Wind
 
 ### Required workflow
 
-1. Open the existing T3 Changes page for an agent's workspace.
+1. Open the existing Madpo Changes page for an agent's workspace.
 2. View staged, unstaged, and untracked changes.
 3. Select a line or contiguous range on either diff side.
 4. Save comments across multiple files.
@@ -41,8 +41,8 @@ Comments and unfinished drafts must survive navigation and app restarts.
 | --- | --- | --- |
 | Native JavaScript views | `herdr/mods/git-graph/graph.js` imports `gpui-kit`, `gpui-base`, and `herdr` | Use the same native runtime |
 | Machine-aware execution | `graph.js` and `execute.js` call `exec(program, argv, { cwd, on })` | Run Git through Herdr on the checkout's machine |
-| Persisted mod preferences | `herdr/mods/t3-actions/store.js` uses `localStorage` | Use mod-local storage, subject to runtime verification |
-| Changes integration | `herdr/layouts/herdr-t3.json` contains block ID `changes`, currently loading `annotator` | Replace its content without renaming the block |
+| Persisted mod preferences | `herdr/mods/madpo-actions/store.js` uses `localStorage` | Use mod-local storage, subject to runtime verification |
+| Changes integration | `herdr/layouts/herdr-madpo.json` contains block ID `changes`, currently loading `annotator` | Replace its content without renaming the block |
 | Changes navigation | `herdr/mods/git-graph/act.js` selects `panel-body` / `changes` | Preserve existing navigation commands |
 | Test tooling | Root `package.json` provides `bun test` | Test pure JavaScript modules with existing development tooling |
 
@@ -121,11 +121,11 @@ Never translate Linux checkout paths into Windows paths.
 | `herdr/mods/workspace-review/store.js` | Versioned persistence and recovery |
 | `herdr/mods/workspace-review/delivery.js` | Verified Herdr submission adapter |
 | `tests/herdr-review.test.ts` | Consumer-visible parsing, anchoring, isolation, and delivery-state regressions |
-| `herdr/layouts/herdr-t3.json` | Replace Annotator in the existing Changes block |
+| `herdr/layouts/herdr-madpo.json` | Replace Annotator in the existing Changes block |
 | `herdr/keys.json` | Add Windows-compatible mod controls without overwriting unrelated bindings |
 | `README.md` | Replace Annotator setup with dependencies, installation, permissions, and usage |
 
-Keep adjacent imported T3 and Git Graph modules unchanged unless integration evidence requires an explicit adjustment.
+Keep adjacent Madpo modules derived from upstream Herdr T3 and imported Git Graph modules unchanged unless integration requires an adjustment.
 
 One integration owner controls layout, key bindings, and root documentation.
 
@@ -255,7 +255,7 @@ Provide an explicit context-switch action if the source agent changes inside the
 
 Use Ctrl-based Windows shortcuts after checking existing bindings. Saving a comment must never also submit a review.
 
-Use current Herdr theme tokens and existing T3 spacing conventions.
+Use current Herdr theme tokens and existing Madpo spacing conventions.
 
 Distinguish additions and deletions with signs and labels, not color alone.
 
@@ -370,7 +370,7 @@ Exit criterion: one action submits one complete review to the original agent wit
 2. Add only necessary Windows-compatible bindings.
 3. Replace Annotator installation and usage instructions in `README.md`.
 4. Document dependencies, permissions, data retention, limits, installation, updates, and rollback.
-5. Verify Git Graph and T3 still open the Changes page.
+5. Verify Git Graph and Madpo still open the Changes page.
 
 Do not uninstall or delete the user's separate Annotator installation or its saved data.
 
@@ -425,7 +425,7 @@ Repeat the following against both WSL and remote Linux:
 10. Observe one complete message in that exact agent's chat.
 11. Verify repeated clicks do not create duplicate submissions.
 12. Disconnect during submission; verify uncertain outcomes remain visible and never retry automatically.
-13. Open Changes through existing T3 and Git Graph controls.
+13. Open Changes through existing Madpo and Git Graph controls.
 14. Exercise keyboard controls and readable focus/error states in light and dark themes.
 
 Capture installed versions, backend identity, commands, observed chat output, and screenshots without secrets or private source.
@@ -460,12 +460,12 @@ Retain review data unless the user explicitly deletes it.
 
 ## 12. References
 
-- Local layout: `herdr/layouts/herdr-t3.json`.
+- Local layout: `herdr/layouts/herdr-madpo.json`.
 - Native view and machine routing: `herdr/mods/git-graph/graph.js`.
 - Read-only command conventions: `herdr/mods/git-graph/git.js`.
 - Program/argv execution contract: `herdr/mods/git-graph/execute.js`.
 - Existing Changes navigation: `herdr/mods/git-graph/act.js`.
-- Existing storage conventions: `herdr/mods/t3-actions/store.js`.
+- Existing storage conventions: `herdr/mods/madpo-actions/store.js`.
 - Current installation documentation: `README.md`, Herdr section.
 - Upstream Annotator reference: https://github.com/jakub-tucek/herdr-annotator.
 

@@ -42,7 +42,7 @@ function branchFeedback(session) {
 function launcherFeedback(session, launcher) {
   if (!session?.location.cwd) return "Select a workspace folder to choose a review action.";
   if (session.launcherNotice) return session.launcherNotice;
-  if (!session.launcherOptions.length) return "Add an action in Actions on the T3 toolbar to enable Compare.";
+  if (!session.launcherOptions.length) return "Add an action in Actions on the Madpo toolbar to enable Compare.";
   return launcher ? null : "Choose a review action to enable Compare.";
 }
 
@@ -206,7 +206,7 @@ export default class ReviewAssistant extends View {
   }
 
   discoverLaunchers(session) {
-    const options = reviewLaunchers(shared("t3-actions.actions")?.list);
+    const options = reviewLaunchers(shared("madpo-actions.actions")?.list);
     if (!sameLaunchers(session.launcherOptions, options)) {
       session.launcherOptions = options;
       this.needsSync = true;

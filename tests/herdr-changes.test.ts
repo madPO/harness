@@ -2,12 +2,12 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseStatus, groupsOf, fileTree, treeRows, commitArgs, displayPath, parsePrevious, unifiedFiles } from "../herdr/mods/t3-changes/model.js";
-import { readSnapshot, readPrevious, readPreview, perform, type Exec } from "../herdr/mods/t3-changes/git.js";
-import { ChangesController } from "../herdr/mods/t3-changes/controller.js";
-import { resolveContext } from "../herdr/mods/t3-changes/context.js";
-import { parsePreview, PREVIEW_LIMITS, wideChanges } from "../herdr/mods/t3-changes/preview.js";
-import type { Location } from "../herdr/mods/t3-changes/model.js";
+import { parseStatus, groupsOf, fileTree, treeRows, commitArgs, displayPath, parsePrevious, unifiedFiles } from "../herdr/mods/madpo-changes/model.js";
+import { readSnapshot, readPrevious, readPreview, perform, type Exec } from "../herdr/mods/madpo-changes/git.js";
+import { ChangesController } from "../herdr/mods/madpo-changes/controller.js";
+import { resolveContext } from "../herdr/mods/madpo-changes/context.js";
+import { parsePreview, PREVIEW_LIMITS, wideChanges } from "../herdr/mods/madpo-changes/preview.js";
+import type { Location } from "../herdr/mods/madpo-changes/model.js";
 
 const roots: string[] = [];
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" };
@@ -561,7 +561,14 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     import assert from "node:assert/strict";
     import { unlinkSync } from "node:fs";
     let rendering = false, lazyRendering = false, virtualHandles = 0, queries = 0, drawn = [], nodes = [], lazyRenders = [], focus, activeHandle;
-    let contentReads = 0, notifications = 0, holdPreview = false, heldPreview = null, failPreview = false;
+    let contentReads = 0, notifications = 0, invalidNotifications = 0, spawnedNotifications = 0, holdPreview = false, heldPreview = null, failPreview = false;
+    let zoom = 1;
+    let currentTheme = {
+      background: "#112233", foreground: "#f1f5f9", accent: "#112233",
+      solid: "#112233", solid_foreground: "#112233", hover: "#112233",
+      input: "#112233", muted: "#112233", raised: "#112233", border: "#112233",
+      ansi1: "#aa1111", ansi2: "#11aa11", ansi4: "#4477dd",
+    };
     const work = { id: "work", hidden: false }, panelBody = { id: "panel-body", active: "changes" };
     const panel = { id: "panel", hidden: false, children: [panelBody] };
     const layoutTree = { children: [work, panel] };
@@ -589,6 +596,7 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
         };
         if (key === "children") return (values) => { for (const value of values) node.child(value); return node; };
         return (...args) => {
+          if (key === "role") assert(["group", "button"].includes(args[0]), "unsupported native accessibility role: " + args[0]);
           if (String(key).startsWith("on_")) assert.equal(lazyRendering, false, "handler registration inside native lazy callback: " + String(key));
           data.styles[key] = args; return node;
         };
@@ -607,7 +615,16 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
       }
       release() { assert.equal(rendering, false); }
     }
-    mock.module("gpui-kit", () => ({ View: class {}, div: () => element(), svg: () => element("svg"), image: () => element("image") }));
+    class PathBuilder {
+      commands = [];
+      static stroke(width) { const path = new PathBuilder(); path.commands.push(["stroke", width]); return path; }
+      move_to(...point) { this.commands.push(["move_to", ...point]); return this; }
+      line_to(...point) { this.commands.push(["line_to", ...point]); return this; }
+      cubic_bezier_to(...points) { this.commands.push(["cubic_bezier_to", ...points]); return this; }
+      build() { return this.commands; }
+    }
+    globalThis.window = { paint_path: (path, color) => element("painted-path").path(path).text_color(color) };
+    mock.module("gpui-kit", () => ({ View: class {}, PathBuilder, div: () => element(), svg: () => element("svg"), image: () => element("image") }));
     mock.module("gpui-base", () => ({
       h_flex: () => element("h_flex"), v_flex: () => element("v_flex"),
       Checkbox: { new: (id) => element("checkbox").id(id) }, TextareaState: Input, Textarea: { new: () => element("textarea") },
@@ -625,13 +642,8 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     mock.module("herdr", () => ({
       spaces: () => spaces, panes: () => panes, focused: () => focus,
       layout: () => layoutTree,
-      settings: () => ({ zoom: 1 }),
-      theme: () => ({
-        background: "#112233", foreground: "#112233", accent: "#112233",
-        solid: "#112233", solid_foreground: "#112233", hover: "#112233",
-        input: "#112233", muted: "#112233", raised: "#112233", border: "#112233",
-        ansi1: "#112233", ansi2: "#112233",
-      }), setShared() {},
+      settings: () => ({ zoom }),
+      theme: () => currentTheme, setShared() {},
       exec: async (program, argv, options) => {
         assert.equal(rendering, false, "Git queried during render"); queries++;
         const content = argv.includes("diff") || argv.includes("diff-tree") || argv.includes("cat-file");
@@ -639,13 +651,14 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
           contentReads++;
           assert(work.hidden && !panel.hidden && panelBody.active === "changes", "content read outside expanded Changes");
           assert(!view.controller.busy && !view.controller.loading, "content read during repository operation");
-          if (failPreview) { failPreview = false; return { code: 2, stdout: "", stderr: "Preview fixture failure" }; }
+          if (failPreview && !holdPreview) { failPreview = false; return { code: 2, stdout: "", stderr: "Preview fixture failure" }; }
         }
         const result = Bun.spawnSync([program, ...argv], { cwd: options.cwd, env: ${JSON.stringify(env)} });
         if (content && holdPreview) {
           holdPreview = false;
           const gate = Promise.withResolvers(); heldPreview = gate.resolve; await gate.promise;
         }
+        if (content && failPreview) { failPreview = false; return { code: 2, stdout: "", stderr: "Preview fixture failure" }; }
         return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
       },
     }));
@@ -660,12 +673,28 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
         return handle;
       },
       notify() { assert.equal(rendering, false, "native notify during render"); notifications++; },
-      spawn(callback) { assert.equal(rendering, false, "spawn starts action during render"); pending.push(callback()); },
+      spawn(callback) {
+        assert.equal(rendering, false, "spawn starts action during render");
+        let active = true;
+        const spawned = { ...cx, notify() {
+          if (!active) { invalidNotifications++; return; }
+          spawnedNotifications++; cx.notify();
+        } };
+        pending.push(Promise.resolve(callback(spawned)).finally(() => { active = false; }));
+      },
       timer: { after: (_ms, callback) => register(once, callback), every: (_ms, callback) => register(repeat, callback) },
     };
+    const triggering = (callback) => {
+      let active = true;
+      const eventCx = { ...cx, notify() {
+        if (!active) { invalidNotifications++; return; }
+        cx.notify();
+      }, stop_propagation() {} };
+      try { return callback(eventCx); } finally { active = false; }
+    };
     const settle = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
-    const flush = async () => { for (const timer of once.splice(0)) if (!timer.cancelled) timer.callback(cx); await settle(); };
-    const tick = async () => { for (const timer of repeat) if (!timer.cancelled) timer.callback(cx); await flush(); };
+    const flush = async () => { for (const timer of once.splice(0)) if (!timer.cancelled) triggering(timer.callback); await settle(); };
+    const tick = async () => { for (const timer of repeat) if (!timer.cancelled) triggering(timer.callback); await flush(); };
     const layoutLazyLists = () => { for (const draw of lazyRenders.splice(0)) draw(); };
     // Static imports would resolve unavailable platform modules before these native mocks register.
     const { v_virtual_list } = await import("gpui-base");
@@ -675,7 +704,7 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     }
     // Register mocks before dynamically importing this platform-only module.
     // Assertions inspect render structure, not native GPUI pixels.
-    const { default: Changes } = await import(${JSON.stringify(new URL("../herdr/mods/t3-changes/main.js", import.meta.url).href)});
+    const { default: Changes } = await import(${JSON.stringify(new URL("../herdr/mods/madpo-changes/main.js", import.meta.url).href)});
     const view = new Changes(); view.init({}, cx); await settle();
     const render = () => {
       drawn = []; nodes = []; lazyRenders = []; rendering = true;
@@ -685,20 +714,75 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
       const node = nodes.find(node => node.data.styles.id?.[0] === view.id + suffix);
       assert(node, "missing rendered control " + suffix); return node;
     };
+    const textOf = (node) => typeof node === "string" ? [node] : (node?.data?.children ?? []).flatMap(textOf);
+    const sourceRows = (side) => nodes.filter(node => node.data.styles.id?.[0]?.startsWith(view.id + "-diff-" + side + "-row-"));
+    const sourceText = (side) => sourceRows(side).flatMap(textOf).filter(text => !text.startsWith("@@ "));
     const emit = (node, name, event = {}) => {
       let stopped = false;
-      const handler = node.data.styles[name]?.[0];
+      const handler = node.data.styles[name]?.find(value => typeof value === "function");
       assert.equal(typeof handler, "function", "missing handler " + name);
-      handler(event, { ...cx, stop_propagation() { stopped = true; } });
+      triggering((eventCx) => handler(event, { ...eventCx, stop_propagation() { stopped = true; } }));
       return stopped;
     };
     const key = (value) => {
       const tree = nodes.find(node => node.data.styles.accessibility_label?.[0]?.startsWith("Changed files."));
       return emit(tree, "on_key_down", { key: value });
     };
+    const rgb = (color) => [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16) / 255);
+    const luminance = (channels) => channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const contrastOnFill = (foreground, fill, background) => {
+      const alpha = parseInt(fill.slice(7, 9), 16) / 255, base = rgb(background);
+      const composite = rgb(fill).map((value, index) => value * alpha + base[index] * (1 - alpha));
+      const a = luminance(rgb(foreground)), b = luminance(composite);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    const assertReadableChange = (index, sides, token) => {
+      const saved = currentTheme;
+      const light = {
+        ...saved, background: "#f7f8fa", foreground: "#20252b",
+        ansi1: "#b42318", ansi2: "#157f3b", ansi4: "#235ed1",
+      };
+      for (const palette of [saved, light]) {
+        currentTheme = palette; render();
+        const row = byId("-diff-row-" + index), background = byId("-preview").data.styles.bg[0];
+        for (const side of sides) {
+          const fill = row.data.children[side === "left" ? 0 : 2].data.styles.bg[0];
+          const foreground = byId("-diff-" + side + "-row-" + index).data.styles.text_color[0];
+          assert.equal(fill, palette[token] + "40");
+          assert.equal(foreground, palette.foreground, "source text must retain the theme foreground");
+          assert(contrastOnFill(foreground, fill, background) >= 4.5,
+            side + " source must remain readable over the rendered change fill");
+        }
+        assert(nodes.some(node => node.data.kind === "painted-path" && node.data.styles.text_color[0] === palette[token]),
+          "connectors must use the same semantic base color as their region");
+      }
+      currentTheme = saved; render();
+    };
+    const assertTreeThumb = () => {
+      const height = view.listHeight[view.id + "-tree-y"], content = view.rows().length * 24;
+      const max = Math.max(0, content - height), top = view.scrollTop[view.id + "-tree-y"];
+      assert(top >= 0 && top <= max, "tree offset must stay within the measured viewport bounds");
+      const thumb = nodes.find(node => node.data.styles.id?.[0] === view.id + "-tree-thumb");
+      if (max === 0) {
+        assert.equal(thumb, undefined, "a tree without overflow must hide its thumb");
+        assert.equal(top, 0); return;
+      }
+      assert(thumb, "an overflowing tree must expose a draggable thumb");
+      const thumbHeight = Math.min(height, Math.max(24, height * height / content));
+      assert.equal(thumb.data.styles.h[0], thumbHeight, "thumb height must represent visible content with a usable minimum");
+      assert(Math.abs(thumb.data.styles.top[0] - top / max * (height - thumbHeight)) < 1e-8,
+        "thumb position must reflect the list's shared offset");
+      const rows = view.rows();
+      for (const row of byId("-tree-y").data.children) {
+        const index = rows.findIndex(item => row.data.styles.id[0] === view.id + "-row-" + (item.file ? "file" : "folder") + "-" + item.path);
+        assert(index >= 0);
+        assert.equal(row.data.styles.top[0], index * 24 - top, "virtualized rows must use the scrollbar's shared offset");
+      }
+    };
     const onlySelected = (suffix) => {
       const rows = nodes.filter(node => node.data.styles.id?.[0]?.startsWith(view.id + "-row-"));
-      assert.deepEqual(rows.filter(node => node.data.styles.bg?.[0] === "#1122331f").map(node => node.data.styles.id[0]), [view.id + suffix]);
+      assert.deepEqual(rows.filter(node => node.data.styles.bg?.[0] === currentTheme.foreground + "1f").map(node => node.data.styles.id[0]), [view.id + suffix]);
     };
     assert.equal(view.controller.snapshot.space, "a");
     view.controller.setDraft("Draft from A");
@@ -715,7 +799,10 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
       assert.deepEqual(tree.data.styles.flex_1, []); assert.deepEqual(tree.data.styles.min_h, [0]);
       assert.deepEqual(viewport.data.styles.flex_1, []); assert.deepEqual(viewport.data.styles.min_h, [24]);
       assert.deepEqual(byId("-tree-x").data.styles.absolute, []);
-      assert.deepEqual(byId("-tree-x").data.styles.inset_0, []);
+      assert.deepEqual(byId("-tree-x").data.styles.right, [16], "horizontal content must reserve the vertical scrollbar strip");
+      const track = byId("-tree-scrollbar");
+      assert.deepEqual(track.data.styles.w, [16]);
+      assert.equal(track.data.parent, byId("-tree-x").data.parent, "the vertical track must not scroll with horizontal content");
       const available = height - footer.data.styles.h[0] - column.data.children[0].data.styles.h[0]
         - tree.data.children[0].data.styles.h[0] - tree.data.children[2].data.styles.h[0];
       assert(available >= 24, "normal sidebar height must reserve at least one complete file row");
@@ -731,11 +818,13 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
       assert(nodes.some(node => node.data.kind === "textarea"));
       assert.equal(nodes.filter(node => node.data.kind === "virtual-list").length, 0);
       assert.equal(virtualHandles, 0, "ordinary-render lists must not allocate native lazy-list handles");
-      assert.equal(nodes.filter(node => node.data.kind === "vertical-scrollbar").length, 0);
+      assertTreeThumb();
+      assert(!nodes.some(node => node.data.kind === "vertical-scrollbar"),
+        "the visible tree scrollbar must drive the ordinary list, not a native scrolling-list mock");
       assert.equal(nodes.filter(node => node.data.kind === "horizontal-scrollbar").length, 1);
       assert.equal(nodes.find(node => node.data.kind === "horizontal-scrollbar").data.styles.scroll_target[0], view.id + "-tree-x");
       assert(!nodes.some(node => String(node.data.styles.id?.[0]).includes("-diff")));
-      assert(!nodes.some(node => /preview/i.test(node.data.styles.accessibility_label?.[0] ?? "")));
+      assert(!nodes.some(node => node.data.styles.id?.[0] === view.id + "-preview"));
       for (const content of ["first native edit", "first-only content", "nested private content"]) assert(!drawn.includes(content));
       assert.equal(queries, before, "resizing and rendering must not read Git");
     }
@@ -744,13 +833,14 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     assert.equal(byId("-commit").data.styles.disabled[0], true, "a draft alone must not enable a normal commit");
     const beforeSelection = queries;
     emit(byId("-row-file-tracked.txt"), "on_click"); render();
-    assert.equal(view.controller.checked.has("tracked.txt"), true);
-    assert.equal(byId("-check-tracked.txt").data.styles.checked[0], true);
+    assert.equal(view.controller.checked.has("tracked.txt"), false);
+    assert.equal(byId("-check-tracked.txt").data.styles.checked[0], false);
     onlySelected("-row-file-tracked.txt");
-    assert.equal(byId("-commit").data.styles.disabled[0], false, "explicit file inclusion must enable a valid commit");
+    assert(byId("-row-file-tracked.txt").data.styles.accessibility_label[0].startsWith("Preview tracked.txt, "));
+    for (let i = 0; i < 3; i++) { emit(byId("-row-file-tracked.txt"), "on_click"); render(); }
     key("enter"); render(); assert.equal(view.controller.checked.has("tracked.txt"), false);
-    key("space"); render(); assert.equal(view.controller.checked.has("tracked.txt"), true);
-    key("space"); render(); assert.equal(view.controller.checked.has("tracked.txt"), false);
+    assert.equal(key("space"), false); render(); assert.equal(view.controller.checked.has("tracked.txt"), false);
+    assert.equal(byId("-commit").data.styles.disabled[0], true, "preview activation must not enable a commit");
     const box = byId("-check-tracked.txt");
     let stopped = false;
     box.data.styles.on_mouse_down[1]({}, { ...cx, stop_propagation() { stopped = true; } });
@@ -759,9 +849,21 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     if (!emit(box, "on_click")) emit(byId("-row-file-tracked.txt"), "on_click");
     render(); assert.equal(view.controller.checked.has("tracked.txt"), true, "checkbox click must toggle exactly once");
     assert.equal(byId("-check-tracked.txt").data.styles.checked[0], true);
+    assert.equal(byId("-commit").data.styles.disabled[0], false, "checkbox inclusion must enable a valid commit");
+    for (let i = 0; i < 3; i++) { emit(byId("-row-file-tracked.txt"), "on_click"); render(); }
+    key("enter"); render(); key("space"); render();
+    assert.equal(view.controller.checked.has("tracked.txt"), true, "row activation must preserve checked files");
+    const keyboardBox = byId("-check-tracked.txt");
+    view.handles["check-tracked.txt"].focus();
+    assert.equal(key("space"), false, "tree must leave checkbox-focused Space to the native Checkbox");
+    assert.equal(keyboardBox.data.styles.on_key_down, undefined, "native Checkbox owns keyboard activation");
+    assert(emit(keyboardBox, "on_change", false)); render();
+    assert.equal(view.controller.checked.has("tracked.txt"), false, "one native checkbox change toggles once");
+    assert(emit(byId("-check-tracked.txt"), "on_change", true)); render();
+    view.handles.tree.focus(); render();
     const focusedRow = byId("-row-file-tracked.txt");
     assert.equal(focusedRow.data.styles.border_color[0], "#112233", "keyboard focus must retain a ring");
-    assert.equal(focusedRow.data.styles.bg[0], "#1122331f", "direct interaction must highlight the acted-on row");
+    assert.equal(focusedRow.data.styles.bg[0], currentTheme.foreground + "1f", "direct interaction must highlight the acted-on row");
     emit(byId("-row-folder-src"), "on_click"); render(); assert(!drawn.includes("nested.txt"));
     key("enter"); render(); assert(drawn.includes("nested.txt"));
     emit(byId("-folder-src"), "on_change", true); render();
@@ -779,14 +881,23 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     onlySelected("-row-folder-src");
     key("down"); render(); onlySelected("-row-file-src/nested.txt");
     key("space"); render(); onlySelected("-row-file-src/nested.txt");
-    assert(view.controller.checked.has("src/nested.txt"));
+    assert(!view.controller.checked.has("src/nested.txt"));
     key("enter"); render(); assert(!view.controller.checked.has("src/nested.txt"));
     onlySelected("-row-file-src/nested.txt");
     emit(byId("-all"), "on_change", true); render(); assert.equal(view.controller.checked.size, 3);
     emit(byId("-all"), "on_change", false); render(); assert.equal(view.controller.checked.size, 0);
     emit(byId("-all"), "on_change", true); render(); assert.equal(view.controller.checked.size, 3);
-    view.controller.busy = true; emit(byId("-row-file-tracked.txt"), "on_click");
-    assert(view.controller.checked.has("tracked.txt")); view.controller.busy = false;
+    for (const state of ["busy", "loading"]) {
+      view.controller[state] = true; render();
+      const beforeLocked = [...view.controller.checked].sort();
+      emit(byId("-row-file-tracked.txt"), "on_click"); render();
+      key("enter"); key("space");
+      assert.equal(byId("-check-tracked.txt").data.styles.disabled[0], true);
+      assert.equal(byId("-check-tracked.txt").data.styles.tab_index[0], -1);
+      emit(byId("-check-tracked.txt"), "on_change", false);
+      assert.deepEqual([...view.controller.checked].sort(), beforeLocked, "locked inclusion must not change");
+      view.controller[state] = false; render();
+    }
     assert.equal(queries, beforeSelection, "all inclusion interactions must remain content-free");
     const many = Array.from({ length: 180 }, (_, i) => "many-" + String(i).padStart(3, "0") + ".txt");
     for (const path of many) await Bun.write(${JSON.stringify(first.cwd)} + "/" + path, "unselected fixture content\\n");
@@ -799,17 +910,20 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     view.handles.tree.focus(); key("end"); render();
     assert(drawn.includes("tracked.txt"), "End must reveal the offscreen final file");
     assert.equal(view.scrollTop[view.id + "-tree-y"], (view.rows().length - 4) * 24);
+    assertTreeThumb();
     const beforeWheel = queries, highlighted = view.treeAt, endTop = view.scrollTop[view.id + "-tree-y"];
     assert(emit(byId("-tree-y"), "on_scroll_wheel", { delta: { x: 0, y: 48 } }));
     render(); assert.equal(view.scrollTop[view.id + "-tree-y"], endTop - 48);
     assert.equal(view.treeAt, highlighted, "wheel movement must not move keyboard selection");
     render(); assert.equal(view.scrollTop[view.id + "-tree-y"], endTop - 48, "selection must not snap the wheel back");
+    assertTreeThumb();
     key("home"); render(); assert.equal(view.scrollTop[view.id + "-tree-y"], 0);
     assert(drawn.includes("first-only.txt") && !drawn.includes("tracked.txt"), "Home must reveal the first row");
     const wheel = byId("-tree-y");
     emit(wheel, "on_scroll_wheel", { delta: { x: 0, y: -48 } });
     emit(wheel, "on_scroll_wheel", { delta: { x: 0, y: -48 } });
     render(); assert.equal(view.scrollTop[view.id + "-tree-y"], 96, "trackpad events must accumulate before rendering");
+    assertTreeThumb();
     assert(drawn.includes("many-003.txt") && !drawn.includes("first-only.txt"));
     const visibleBox = nodes.find(node => node.data.kind === "checkbox" && node.data.styles.id[0].includes("-check-many-"));
     const visiblePath = visibleBox.data.styles.id[0].split("-check-")[1];
@@ -819,10 +933,92 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     onlySelected("-row-file-" + visiblePath);
     assert.equal(view.scrollTop[view.id + "-tree-y"], 96, "inclusion changes must preserve the wheel position");
     assert.equal(queries, beforeWheel, "wheel and keyboard navigation must remain content-free");
+    const activeBeforeScrollbar = view.activeRow, checkedBeforeScrollbar = [...view.controller.checked].sort();
+    const beforeScrollbarQueries = queries;
+    byId("-tree-thumb").data.styles.track_focus[0].focus();
+    assert(emit(byId("-tree-thumb"), "on_key_down", { key: "home" })); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 0);
+    assert(emit(byId("-tree-scrollbar"), "on_mouse_down", { local_position: { y: 95 } }));
+    render(); assertTreeThumb(); assert.equal(view.scrollTop[view.id + "-tree-y"], 96, "track clicks must page down");
+    assert(emit(byId("-tree-scrollbar"), "on_mouse_down", { local_position: { y: 0 } }));
+    render(); assertTreeThumb(); assert.equal(view.scrollTop[view.id + "-tree-y"], 0, "track clicks must page up");
+    emit(byId("-tree-scrollbar"), "on_mouse_down", { local_position: { y: 12 } });
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 0, "clicking within the thumb must not page");
+    const track = byId("-tree-scrollbar");
+    emit(track, "on_mouse_down", { local_position: { y: 95 } });
+    emit(track, "on_mouse_down", { local_position: { y: 95 } });
+    render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 192, "track clicks must accumulate between renders");
+    emit(byId("-tree-thumb"), "on_key_down", { key: "home" }); render();
+    const maxTreeTop = view.rows().length * 24 - 96;
+    const travel = 96 - byId("-tree-thumb").data.styles.h[0];
+    assert(emit(byId("-tree-thumb"), "on_mouse_down", { position: { y: 100 } }));
+    assert(emit(byId(""), "on_mouse_move", { position: { y: 100 + travel / 2 } }));
+    render(); assertTreeThumb();
+    assert(Math.abs(view.scrollTop[view.id + "-tree-y"] - maxTreeTop / 2) < 1e-8,
+      "dragging half the track must reveal the middle of the same ordinary list");
+    emit(byId(""), "on_mouse_move", { position: { y: -100000 } }); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 0, "dragging past the top must clamp");
+    emit(byId(""), "on_mouse_move", { position: { y: 100000 } }); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], maxTreeTop, "dragging past the bottom must clamp");
+    emit(byId(""), "on_mouse_up");
+    emit(byId(""), "on_mouse_move", { position: { y: -100000 } });
+    assert.equal(view.scrollTop[view.id + "-tree-y"], maxTreeTop, "releasing the thumb must end the drag");
+    emit(byId("-tree-thumb"), "on_mouse_down", { position: { y: 100 } });
+    emit(byId(""), "on_hover", false);
+    emit(byId(""), "on_mouse_move", { position: { y: -100000 } });
+    assert.equal(view.scrollTop[view.id + "-tree-y"], maxTreeTop, "leaving the native surface must end the drag");
+    for (const [value, expected] of [["home", 0], ["down", 24], ["pagedown", 120], ["pageup", 24], ["up", 0], ["end", maxTreeTop]]) {
+      assert(emit(byId("-tree-thumb"), "on_key_down", { key: value }));
+      render(); assertTreeThumb(); assert.equal(view.scrollTop[view.id + "-tree-y"], expected);
+    }
+    zoom = 1.5;
+    emit(byId("-tree-y"), "on_size_change", { width: 960, height: 144 }); render(); assertTreeThumb();
+    emit(byId("-tree-thumb"), "on_key_down", { key: "home" }); render();
+    emit(byId("-tree-y"), "on_scroll_wheel", { delta: { x: 0, y: -72 } }); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 48, "wheel motion must normalize non-unit zoom");
+    emit(byId("-tree-scrollbar"), "on_mouse_down", { local_position: { y: 143 } }); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 144, "track clicks must normalize non-unit zoom");
+    emit(byId("-tree-thumb"), "on_key_down", { key: "home" }); render();
+    emit(byId("-tree-thumb"), "on_mouse_down", { position: { y: 200 } });
+    emit(byId(""), "on_mouse_move", { position: { y: 200 + travel * zoom / 2 } }); render(); assertTreeThumb();
+    assert(Math.abs(view.scrollTop[view.id + "-tree-y"] - maxTreeTop / 2) < 1e-8,
+      "thumb dragging must normalize non-unit zoom");
+    emit(byId("-tree-scrollbar"), "on_scroll_wheel", { delta: { x: 0, y: -72 } }); render(); assertTreeThumb();
+    assert(Math.abs(view.scrollTop[view.id + "-tree-y"] - (maxTreeTop / 2 + 48)) < 1e-8,
+      "wheel events over the scrollbar must update the same zoom-normalized offset");
+    emit(byId(""), "on_mouse_up"); zoom = 1;
+    emit(byId("-tree-y"), "on_size_change", { width: 640, height: 600 }); render(); assertTreeThumb();
+    assert(byId("-tree-thumb").data.styles.h[0] > 24, "large viewports must grow the thumb proportionally");
+    emit(byId("-tree-thumb"), "on_key_down", { key: "end" }); render();
+    emit(byId("-tree-thumb"), "on_mouse_down", { position: { y: 100 } });
+    emit(byId("-tree-y"), "on_size_change", { width: 640, height: 1000 }); render(); assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], view.rows().length * 24 - 1000,
+      "growing the viewport must clamp the previous bottom offset");
+    emit(byId(""), "on_mouse_move", { position: { y: -100000 } });
+    assert.equal(view.scrollTop[view.id + "-tree-y"], view.rows().length * 24 - 1000,
+      "resizing must cancel an obsolete thumb drag");
+    emit(byId("-tree-y"), "on_size_change", { width: 640, height: view.rows().length * 24 + 24 });
+    render(); assertTreeThumb();
+    emit(byId("-tree-scrollbar"), "on_mouse_down", { local_position: { y: 1000 } });
+    emit(byId("-tree-scrollbar"), "on_scroll_wheel", { delta: { x: 0, y: -1000 } });
+    render(); assertTreeThumb();
+    assert.equal(view.activeRow, activeBeforeScrollbar, "scrollbar input must not activate a different preview");
+    assert.deepEqual([...view.controller.checked].sort(), checkedBeforeScrollbar, "scrollbar input must not change inclusion");
+    assert.equal(queries, beforeScrollbarQueries, "scrollbar input and resizing must remain content-free");
+    assert.equal(nodes.find(node => node.data.kind === "horizontal-scrollbar").data.styles.scroll_target[0], view.id + "-tree-x");
+    emit(byId("-tree-y"), "on_size_change", { width: 640, height: 96 }); render(); assertTreeThumb();
+    emit(byId("-tree-thumb"), "on_key_down", { key: "end" }); render(); assertTreeThumb();
+    emit(byId("-tree-thumb"), "on_mouse_down", { position: { y: 100 } });
     for (const path of many) unlinkSync(${JSON.stringify(first.cwd)} + "/" + path);
     await view.controller.refresh(); render();
     assert.equal(view.activeRow, null, "removing the active row must clear its highlight");
+    assertTreeThumb();
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 0, "refreshing after content shrink must clamp the shared offset");
+    emit(byId(""), "on_mouse_move", { position: { y: 100000 } });
+    assert.equal(view.scrollTop[view.id + "-tree-y"], 0, "content shrink must cancel an obsolete thumb drag");
     emit(byId("-tree-y"), "on_size_change", { width: 1440, height: 240 }); render();
+    assertTreeThumb();
     const initialQueries = queries;
     for (let i = 0; i < 12; i++) { render(); await tick(); }
     emit(byId("-row-file-tracked.txt"), "on_click"); render(); onlySelected("-row-file-tracked.txt");
@@ -837,47 +1033,174 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     assert(wideLeft.data.styles.w[0] <= 480 && wideLeft.data.styles.w[0] <= view.width * 0.5);
     assert.deepEqual(wideLeft.data.styles.min_h, [0]); assert.deepEqual(wideRight.data.styles.min_w, [0]);
     assert(wideLeft.data.children.at(-1).data.children.some(node => node.data.kind === "textarea"));
-    assert(drawn.includes("-base") && drawn.includes("+first native edit"));
+    assert(drawn.includes("base") && drawn.includes("first native edit"));
+    assert(!drawn.includes("-base") && !drawn.includes("+first native edit"), "source panes must omit unified diff prefixes");
+    assert(drawn.includes("Old · HEAD") && drawn.includes("New · Working tree"));
+    const previewChrome = byId("-preview").data.children.slice(0, 2).flatMap(textOf);
+    assert(!previewChrome.includes("Read-only"), "read-only badge must be absent");
+    const previewChildren = byId("-preview").data.children.slice(0, -1);
+    assert(!previewChildren.some(node => textOf(node).some(text => ["↔ Modified", "+ Added", "− Removed"].includes(text))),
+      "change legend must be absent");
+    assert(byId("-preview").data.styles.accessibility_label[0].includes("Read-only split diff"));
+    assert(sourceText("left").includes("base") && !sourceText("left").includes("first native edit"));
+    assert(sourceText("right").includes("first native edit") && !sourceText("right").includes("base"));
+    assert(nodes.some(node => node.data.styles.id?.[0] === view.id + "-diff-block-0"), "replacement must link both changed regions");
+    const changedRow = byId("-diff-row-1");
+    assert.equal(changedRow.data.children[0].data.styles.bg[0], "#4477dd40");
+    assert.equal(changedRow.data.children[2].data.styles.bg[0], "#4477dd40");
+    for (const pane of [changedRow.data.children[0], changedRow.data.children[2]]) {
+      const gutterText = textOf(pane);
+      assert(gutterText.includes("1"), "line numbers must remain visible");
+      assert(!gutterText.some(text => ["↔", "+", "−"].includes(text)), "gutter change symbols must be absent");
+    }
+    assert(nodes.some(node => node.data.kind === "painted-path"), "linked changes must produce native path elements");
+    assertReadableChange(1, ["left", "right"], "ansi4");
     assert.deepEqual([...view.controller.checked].sort(), includedBeforeWide, "expansion must not change inclusion");
-    assert.equal(nodes.filter(node => node.data.kind === "horizontal-scrollbar").length, 2);
+    assert.equal(nodes.filter(node => node.data.kind === "horizontal-scrollbar").length, 3);
     assert.equal(nodes.filter(node => node.data.kind === "virtual-list").length, 0);
     const readsAfterWide = contentReads;
     for (let i = 0; i < 3; i++) { render(); await tick(); }
     assert.equal(contentReads, readsAfterWide, "stable expanded preview must not poll content");
+    const longLine = "long source " + "x".repeat(900);
+    const scrollFixture = [longLine, ...Array.from({ length: 19 }, (_, i) => "source line " + i)];
+    await Bun.write(${JSON.stringify(first.cwd)} + "/tracked.txt", scrollFixture.join("\\n") + "\\n");
+    await view.controller.refresh(); await settle(); render();
+    assert(sourceText("right").includes(longLine), "long source lines must retain their text");
+    assert(!sourceText("left").includes(longLine));
+    const horizontalTargets = nodes.filter(node => node.data.kind === "horizontal-scrollbar").map(node => node.data.styles.scroll_target[0]);
+    assert(horizontalTargets.includes(view.id + "-diff-left-x") && horizontalTargets.includes(view.id + "-diff-right-x"));
+    for (const side of ["left", "right"]) {
+      const scroller = byId("-diff-" + side + "-x");
+      assert.deepEqual(scroller.data.styles.overflow_x_scroll, [], "long lines need native horizontal scrolling");
+      assert.equal(scroller.data.styles.overflow_y_scroll, undefined, "source panes must not scroll vertically independently");
+      assert.deepEqual(scroller.data.parent.data.styles.flex_1, []);
+      assert.deepEqual(scroller.data.parent.data.styles.min_w, [0], "both source panes need equal shrinkable constraints");
+      assert.equal(scroller.data.parent.data.styles.w, undefined);
+      assert(sourceRows(side).every(node => Array.isArray(node.data.styles.whitespace_nowrap)), "source rows must not wrap");
+    }
+    const capture = byId("-diff-wheel"), diffList = byId("-diff-y");
+    assert.equal(capture.data.parent, diffList, "wheel capture must stay inside the content viewport");
+    assert.equal(diffList.data.children.at(-1), capture, "wheel capture must be the topmost content child");
+    assert.deepEqual(capture.data.styles.absolute, []); assert.deepEqual(capture.data.styles.inset_0, []);
+    assert.equal(capture.data.styles.overflow_x_scroll, undefined);
+    for (const bar of nodes.filter(node => node.data.kind === "horizontal-scrollbar")) {
+      let ancestor = bar;
+      while (ancestor) {
+        assert.notEqual(ancestor, capture, "manual horizontal scrollbar targets must remain outside wheel capture");
+        assert.notEqual(ancestor, diffList, "horizontal scrollbars must stay outside the content viewport");
+        ancestor = ancestor.data.parent;
+      }
+    }
     emit(byId("-diff-y"), "on_size_change", { width: 900, height: 40 }); render();
-    assert(byId("-diff-y").data.children.length <= 3, "diff rows must use the measured ordinary-render window");
-    emit(byId("-diff-y"), "on_scroll_wheel", { delta: { x: 0, y: -20 } }); render();
-    assert.equal(view.scrollTop[view.id + "-diff-y"], 20);
+    assert(sourceRows("left").length <= 3 && sourceRows("right").length <= 3,
+      "source panes must build only the measured ordinary-render window");
+    const beforeDiagonal = notifications;
+    const diagonal = Object.freeze({ delta: Object.freeze({ x: -73, y: -20 }) });
+    assert(emit(byId("-diff-wheel"), "on_scroll_wheel", diagonal), "capture must stop wheel propagation");
+    assert.equal(notifications, beforeDiagonal + 1, "one diagonal wheel event must update vertical scroll exactly once");
+    render(); assert.equal(view.scrollTop[view.id + "-diff-y"], 20);
+    const beforeHorizontal = notifications;
+    assert(emit(byId("-diff-wheel"), "on_scroll_wheel", { delta: { x: -73, y: 0 } }));
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 20, "horizontal-only wheel must not move vertically");
+    assert.equal(notifications, beforeHorizontal, "horizontal-only wheel must not trigger a vertical update");
+    const alignedRows = () => {
+      for (const side of ["left", "right"]) {
+        for (const node of sourceRows(side)) {
+          const index = Number(node.data.styles.id[0].split("-row-").at(-1));
+          assert.equal(node.data.styles.top[0], index * 20 - view.scrollTop[view.id + "-diff-y"],
+            "both panes must use the same vertical offset, including padded replacements");
+        }
+      }
+    };
+    alignedRows();
+    emit(byId("-diff-wheel"), "on_scroll_wheel", { delta: { x: 50, y: -20 } });
+    emit(byId("-diff-wheel"), "on_scroll_wheel", { delta: { x: -50, y: -20 } }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 60, "shared vertical wheel events must accumulate between renders");
+    alignedRows();
     view.handles.diff.focus();
     const diffKeys = nodes.find(node => node.data.styles.track_focus?.[0] === view.handles.diff);
     emit(diffKeys, "on_key_down", { key: "end" }); render();
     assert(view.scrollTop[view.id + "-diff-y"] > 20, "keyboard users must scroll the read-only diff");
+    alignedRows();
+    const endDiffTop = view.scrollTop[view.id + "-diff-y"];
+    const beforeEndWheel = notifications;
+    assert(emit(byId("-diff-wheel"), "on_scroll_wheel", { delta: { x: 90, y: -100000 } }));
+    assert.equal(view.scrollTop[view.id + "-diff-y"], endDiffTop, "wheel must clamp at the bottom");
+    assert.equal(notifications, beforeEndWheel, "bounded wheel must not issue redundant updates");
+    const currentDiffKeys = () => nodes.find(node => node.data.styles.track_focus?.[0] === view.handles.diff);
+    emit(currentDiffKeys(), "on_key_down", { key: "home" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 0); alignedRows();
+    const beforeStartWheel = notifications;
+    assert(emit(byId("-diff-wheel"), "on_scroll_wheel", { delta: { x: -90, y: 100000 } }));
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 0, "wheel must clamp at the top");
+    assert.equal(notifications, beforeStartWheel);
+    emit(currentDiffKeys(), "on_key_down", { key: "pagedown" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 40); alignedRows();
+    emit(currentDiffKeys(), "on_key_down", { key: "pageup" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 0); alignedRows();
+    emit(currentDiffKeys(), "on_key_down", { key: "down" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 20); alignedRows();
+    emit(currentDiffKeys(), "on_key_down", { key: "up" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], 0); alignedRows();
+    emit(currentDiffKeys(), "on_key_down", { key: "end" }); render();
+    assert.equal(view.scrollTop[view.id + "-diff-y"], endDiffTop); alignedRows();
     emit(byId("-diff-y"), "on_size_change", { width: 900, height: 600 });
+    unlinkSync(${JSON.stringify(first.cwd)} + "/tracked.txt");
+    await view.controller.refresh(); await settle(); render();
+    assert(sourceText("left").includes("base") && !sourceText("right").includes("base"), "deletions belong only in the old pane");
+    const deletedRow = byId("-diff-row-1");
+    assert.equal(deletedRow.data.children[0].data.styles.bg[0], "#aa111140");
+    assert.equal(deletedRow.data.children[2].data.styles.bg, undefined, "missing new source must not receive a change fill");
+    assert(sourceText("right").every(text => text === ""), "deleted files must leave the new source side blank");
+    assert(nodes.some(node => /remov|delet/i.test(node.data.styles.accessibility_label?.[0] ?? "")),
+      "deletion highlighting must have a non-color description");
+    assertReadableChange(1, ["left"], "ansi1");
+    await Bun.write(${JSON.stringify(first.cwd)} + "/tracked.txt", "first native edit\\n");
+    await view.controller.refresh(); await settle(); render();
     view.handles.tree.focus(); render();
     key("home"); await settle(); render();
     assert(drawn.includes("Select a changed file to preview its diff."), "folder navigation clears preview consistently");
     key("down"); await settle(); render();
-    assert(drawn.includes("+nested private content"));
+    assert(drawn.includes("nested private content") && !drawn.includes("+nested private content"));
+    assert(sourceText("right").includes("nested private content") && !sourceText("left").includes("nested private content"));
+    const addedRow = byId("-diff-row-1");
+    assert.equal(addedRow.data.children[0].data.styles.bg, undefined, "missing old source must not receive a change fill");
+    assert.equal(addedRow.data.children[2].data.styles.bg[0], "#11aa1140");
+    assert(sourceText("left").every(text => text === ""), "added files must leave the old source side blank");
+    assert(nodes.some(node => /add/i.test(node.data.styles.accessibility_label?.[0] ?? "")),
+      "addition highlighting must have a non-color description");
+    assertReadableChange(1, ["right"], "ansi2");
     assert.deepEqual([...view.controller.checked].sort(), includedBeforeWide, "arrows preview files without checking them");
     emit(byId("-check-tracked.txt"), "on_change", true); await settle(); render();
-    assert(drawn.includes("+first native edit"), "checkbox activation selects that file for preview");
+    assert(drawn.includes("first native edit"), "checkbox activation selects that file for preview");
     key("end"); await settle(); render();
     const beforeSpace = view.controller.checked.has("tracked.txt");
     key("space"); await settle(); render();
-    assert.equal(view.controller.checked.has("tracked.txt"), !beforeSpace); assert(drawn.includes("+first native edit"));
+    assert.equal(view.controller.checked.has("tracked.txt"), beforeSpace); assert(drawn.includes("first native edit"));
     key("enter"); await settle(); render();
-    assert.equal(view.controller.checked.has("tracked.txt"), beforeSpace); assert(drawn.includes("+first native edit"));
+    assert.equal(view.controller.checked.has("tracked.txt"), beforeSpace); assert(drawn.includes("first native edit"));
 
     // Refresh must discard the same selected path's old content immediately.
     await Bun.write(${JSON.stringify(first.cwd)} + "/tracked.txt", "refreshed native edit\\n");
     const freshContent = view.controller.refresh();
     assert.equal(view.preview, null, "refresh invalidates content before status returns");
     await freshContent; await settle(); render();
-    assert(drawn.includes("+refreshed native edit") && !drawn.includes("+first native edit"));
+    assert(drawn.includes("refreshed native edit") && !drawn.includes("first native edit"));
     await Bun.write(${JSON.stringify(first.cwd)} + "/tracked.txt", "first native edit\\n");
     await view.controller.refresh(); await settle(); render();
 
     const releasePreview = () => { assert(heldPreview, "expected a pending content read"); const release = heldPreview; heldPreview = null; release(); };
+    // Completion must redraw through the live spawned context after the timer returns.
+    work.hidden = false; await tick();
+    holdPreview = true; work.hidden = true;
+    const successfulRead = tick();
+    assert(heldPreview); render(); assert(drawn.includes("Loading diff…"));
+    const beforeSuccessNotify = spawnedNotifications, beforeSuccessInvalid = invalidNotifications;
+    releasePreview(); await successfulRead;
+    assert.equal(spawnedNotifications, beforeSuccessNotify + 1, "completed preview must notify without another interaction");
+    assert.equal(invalidNotifications, beforeSuccessInvalid, "completed preview must not notify through an expired timer context");
+    render(); assert(drawn.includes("first native edit"));
+
     // A read that finishes after collapse cannot repopulate the preview.
     work.hidden = false; await tick(); render();
     holdPreview = true; work.hidden = true;
@@ -889,14 +1212,27 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     const collapsedReads = contentReads; await tick();
     assert.equal(contentReads, collapsedReads);
     work.hidden = true; await tick(); render();
-    assert(contentReads > collapsedReads && drawn.includes("+first native edit"), "re-expansion loads fresh content");
+    assert(contentReads > collapsedReads && drawn.includes("first native edit"), "re-expansion loads fresh content");
 
     // An older file's completion cannot replace the newly active file.
     holdPreview = true; await view.controller.refresh(); assert(heldPreview);
+    const inclusionBeforeSwitch = [...view.controller.checked].sort();
     emit(byId("-row-file-first-only.txt"), "on_click");
-    releasePreview(); await settle(); render();
-    assert(drawn.includes("+first-only content") && !drawn.includes("+first native edit"));
+    await pending.at(-1);
+    const beforeStaleNotify = notifications, beforeStaleReads = contentReads;
+    releasePreview(); await settle();
+    assert.equal(notifications, beforeStaleNotify, "stale selection completion must not notify");
+    assert.equal(contentReads, beforeStaleReads, "stale selection completion must not start another read");
+    render();
+    assert(drawn.includes("first-only content") && !drawn.includes("first native edit"));
     assert.equal(view.previewRequest.file.path, "first-only.txt");
+    assert.deepEqual([...view.controller.checked].sort(), inclusionBeforeSwitch,
+      "switching the selected preview must not change inclusion");
+    for (let i = 0; i < 3; i++) {
+      emit(byId("-row-file-first-only.txt"), "on_click"); await settle(); render();
+      assert.deepEqual([...view.controller.checked].sort(), inclusionBeforeSwitch,
+        "repeated preview clicks must preserve both checked and unchecked files");
+    }
     for (const hide of ["panel", "page"]) {
       const beforeHide = contentReads;
       if (hide === "panel") panel.hidden = true; else panelBody.active = "graph";
@@ -907,17 +1243,24 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     }
 
     // Preview failures stay local. Refresh can recover without replacing the draft.
-    work.hidden = false; await tick(); failPreview = true; work.hidden = true; await tick(); render();
+    work.hidden = false; await tick(); failPreview = true; holdPreview = true; work.hidden = true;
+    const failingRead = tick();
+    assert(heldPreview); render(); assert(drawn.includes("Loading diff…"));
+    const beforeErrorNotify = spawnedNotifications, beforeErrorInvalid = invalidNotifications;
+    releasePreview(); await failingRead;
+    assert.equal(spawnedNotifications, beforeErrorNotify + 1, "preview error must notify without another interaction");
+    assert.equal(invalidNotifications, beforeErrorInvalid, "preview error must not notify through an expired timer context");
+    render();
     assert(drawn.some(text => text.includes("Preview fixture failure")));
     assert.equal(view.controller.error, null); assert.equal(view.controller.draft().message, "Draft from A");
     emit(byId("-refresh"), "on_click"); await settle(); render();
-    assert(drawn.includes("+first-only content")); assert.equal(view.previewError, null);
+    assert(drawn.includes("first-only content")); assert.equal(view.previewError, null);
 
     // A live context guard rejects late content before the next repository loads.
     holdPreview = true; await view.controller.refresh(); assert(heldPreview);
     choose("b"); render(); releasePreview(); await settle(); await flush(); render();
     assert.equal(view.controller.snapshot.space, "b"); assert.equal(view.preview, null);
-    assert(!drawn.includes("+first-only content") && !drawn.includes("+first native edit"));
+    assert(!drawn.includes("first-only content") && !drawn.includes("first native edit"));
     assert(drawn.includes("Select a changed file to preview its diff."));
     choose("a"); render(); await flush(); render();
     work.hidden = false; await tick(); render();
@@ -931,7 +1274,7 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     await flush(); render();
     assert.equal(view.controller.snapshot.space, "b"); assert.equal(view.messageState.value(), "");
     assert(drawn.includes("second-only.txt") && drawn.includes("tracked.txt")); assert(!drawn.includes("second native edit"));
-    assert.notEqual(byId("-row-file-tracked.txt").data.styles.bg?.[0], "#1122331f", "matching paths in another context must not inherit a highlight");
+    assert.notEqual(byId("-row-file-tracked.txt").data.styles.bg?.[0], currentTheme.foreground + "1f", "matching paths in another context must not inherit a highlight");
     choose("c"); render(); await flush();
     assert.equal(view.controller.snapshot.space, "c");
     assert.equal(view.messageState.value(), "Draft from A", "draft scope remains machine/repository");
@@ -943,7 +1286,7 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     render(); emit(byId("-refresh"), "on_click"); await settle();
     assert(queries > stableQueries, "manual Refresh must read Git");
     render(); assert.equal(view.controller.checked.size, 0, "returning to a context must require fresh explicit selections");
-    emit(byId("-row-file-tracked.txt"), "on_click"); render();
+    emit(byId("-check-tracked.txt"), "on_change", true); render();
     assert.deepEqual([...view.controller.checked], ["tracked.txt"]);
     view.messageState.text = "Native selected commit";
     view.messageState.events.get("change")({}, cx); render();
@@ -955,7 +1298,9 @@ test("Changes native tree, wide-only selected preview, and context scheduling pr
     work.hidden = true; await tick(); render();
     holdPreview = true; emit(byId("-row-file-tracked.txt"), "on_click"); assert(heldPreview);
     choose("a"); render();
-    const beforeClose = queries; view.close(); releasePreview(); await settle(); await flush(); await tick();
+    const beforeClose = queries; view.close(); const beforeCloseNotify = notifications;
+    releasePreview(); await settle(); await flush(); await tick();
+    assert.equal(notifications, beforeCloseNotify, "closed views must not notify on late completion");
     assert.equal(view.preview, null, "closed views must reject late preview results");
     assert.equal(queries, beforeClose, "closed view must cancel pending context work");
     assert(repeat.every(timer => timer.cancelled));

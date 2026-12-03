@@ -1,17 +1,17 @@
 # Review Assistant for Herdr Desktop
 
-Review Assistant adds a tab to the T3 right panel. It groups Git changes by purpose and suggests what to verify in changed and related unchanged code. It is separate from the optional upstream T3 Review mod.
+Review Assistant adds a tab to the Madpo right panel. It groups Git changes by purpose and suggests what to verify in changed and related unchanged code. It is separate from the optional upstream T3 Review mod.
 
 ## Install and open
 
 1. Install and launch [official Herdr Desktop](https://github.com/herdrdev/herdr-app#install). The `herdr` terminal app and the `hc` CLI are not substitutes for `herdr-app`.
 2. Install Git 2.45 or later on the workspace machine. For a Herdr SSH workspace, install Git on the remote machine.
-3. Follow the [T3 installation steps](../README.md#herdr) for the layout, mods, and optional key bindings. Use `~/.config/herdr-app/` or the directory set by `HERDR_APP_HOME`.
-4. If you customized T3, merge the `review-assistant` block into your `panel-body` stack. Update `t3-chrome` and install the `review-assistant` mod.
+3. Follow the [Herdr Madpo installation steps](../README.md#herdr) for the layout, mods, and optional key bindings. Use `~/.config/herdr-app/` or the directory set by `HERDR_APP_HOME`.
+4. If you customized Madpo, merge the `review-assistant` block into your `panel-body` stack. Update `madpo-chrome` and install the `review-assistant` mod.
 5. Install [Bun](https://bun.sh/) on the desktop machine. Put `bun` and either `hc` or `herdr-core` on Herdr Desktop's `PATH`, then restart Herdr.
 6. Connect the Linux workspace machine in Herdr. Install and configure OMP and the intended sandbox wrapper on that machine.
-7. Select `herdr-t3` in Herdr's layout picker. Focus a terminal in the worktree you want to review.
-8. Click **Show panel** near the right end of the T3 tab bar. Select **Review Assistant** next to **Branches**.
+7. Select `herdr-madpo` in Herdr's layout picker. Focus a terminal in the worktree you want to review.
+8. Click **Show panel** near the right end of the Madpo tab bar. Select **Review Assistant** next to **Branches**.
 
 ## Compare branches
 
@@ -20,7 +20,7 @@ Review Assistant adds a tab to the T3 right panel. It groups Git changes by purp
 3. Select **Compare** to run the selected action with review evidence on stdin.
 4. Select **Compare** again whenever you want a new comparison, even if you have not changed the selection.
 
-You can select any action saved in T3. For a review result, choose an action that starts OMP and returns its JSON output.
+You can select any action saved in Madpo. For a review result, choose an action that starts OMP and returns its JSON output.
 
 Review Assistant compares the checked-out branch with the branches' merge base. The review includes committed additions, deletions, and detected renames. It excludes staged, unstaged, and untracked changes. Influence also skips paths with local changes.
 
@@ -43,7 +43,7 @@ Use a fully qualified ref to distinguish identical branch names. For short names
 
 ## Set up a review launcher in Actions
 
-1. Open **Actions** in the T3 toolbar. Reuse an action that starts OMP, or select **Add action**.
+1. Open **Actions** in the Madpo toolbar. Reuse an action that starts OMP, or select **Add action**.
 2. Enter a name and command, such as `omp` or `nono run --profile development -- omp`. Use a sandbox wrapper if you want sandboxing.
 3. Choose the action from **Actions** in Review Assistant. Review Assistant remembers the exact selection for the current machine and working directory.
 4. Select the action again if you rename it or change its command. Review Assistant never substitutes another action.
@@ -54,7 +54,7 @@ For commands that use shell syntax, Review Assistant runs the action with `sh -c
 
 The selected action runs headless through Herdr Core in the review worktree. The action's optional folder doesn't apply. Review Assistant doesn't prompt the focused agent or open a terminal.
 
-Review Assistant no longer uses `programs.json` to discover launchers. Move any existing review launcher commands into T3 Actions.
+Review Assistant no longer uses `programs.json` to discover launchers. Move any existing review launcher commands into Madpo Actions.
 
 ### Data and consent
 
@@ -94,7 +94,7 @@ herdr-app check "$app_home/mods/review-assistant"
 
 The native check does not replace opening the layout and exercising the panel. On Windows, use the desktop app home in place of the shell example.
 
-1. Copy the installed `herdr-t3.json` to `herdr-t3-review-assistant-demo.json` in `layouts/`. Keep the regular layout unchanged.
+1. Copy the installed `herdr-madpo.json` to `herdr-madpo-review-assistant-demo.json` in `layouts/`. Keep the regular layout unchanged.
 2. Set `"props": { "demo": true }` under `content` in the temporary layout's `review-assistant` block. If the block already has `props`, add `"demo": true` inside that object.
 3. Select the temporary layout and open **Review Assistant**. Demo mode shows a sample launcher and review. It does not read Git or start OMP.
 4. Inspect the displayed panel and capture the actual app window from the repository root. Use the same `HERDR_APP_HOME` as the running window if you use a custom app home.
@@ -103,9 +103,9 @@ The native check does not replace opening the layout and exercising the panel. O
    herdr-app shot herdr/review-assistant.png
    ```
 
-5. Switch back to `herdr-t3` and remove the temporary demo layout. Keep `demo` off the regular layout so it reviews real changes.
+5. Switch back to `herdr-madpo` and remove the temporary demo layout. Keep `demo` off the regular layout so it reviews real changes.
 
 ## Disable or uninstall
 
-1. Select **Clear launcher** to stop future analysis in the current workspace. Delete the action in T3 Actions to remove it everywhere. Neither action retracts evidence already sent.
-2. To remove the tab, remove the `review-assistant` block from your installed T3 layout. You can then remove the installed `review-assistant` mod.
+1. Select **Clear launcher** to stop future analysis in the current workspace. Delete the action in Madpo Actions to remove it everywhere. Neither action retracts evidence already sent.
+2. To remove the tab, remove the `review-assistant` block from your installed Madpo layout. You can then remove the installed `review-assistant` mod.
