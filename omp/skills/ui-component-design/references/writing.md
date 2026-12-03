@@ -140,4 +140,4 @@ Source: [Adobe Spectrum — Writing for Onboarding](https://spectrum.adobe.com/p
 
 ## In-Product Word List
 
-For consistent terminology across the product, refer to [Adobe Spectrum In-Product Word List](https://spectrum.adobe.com/page/in-product-word-list/) for standardized terms. When building a design system, maintain an equivalent word list specific to your product.
+For consistent terminology across the product, refer to the [Adobe Spectrum In-Product Word List](https://spectrum.adobe.com/page/in-product-word-list/) for standardized terms. When building a design system, maintain an equivalent word list specific to your product.

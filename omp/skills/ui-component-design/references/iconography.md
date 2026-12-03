@@ -13,7 +13,7 @@ Sources: [Adobe Spectrum — Iconography](https://spectrum.adobe.com/page/iconog
 | Navigation / standalone | 24 px | Menu items, action bars, primary icon buttons |
 | Large / decorative | 32–48 px | Empty states, illustrations, marketing UI |
 
-Mobile contexts: add 25% — e.g., 24 px desktop → 30 px mobile equivalent. Prefer discrete design system sizes over fractional values.
+For mobile contexts, add 25% — e.g., 24 px desktop → 30 px mobile equivalent. Prefer discrete design system sizes over fractional values.
 
 ---
 

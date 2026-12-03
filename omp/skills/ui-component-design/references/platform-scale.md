@@ -56,10 +56,10 @@ Three types of hit areas exist for any interactive component:
 
 ## Responsive Component Rules
 
-1. Always design for both scales — never only desktop or only mobile
-2. Use responsive tokens that automatically switch values at the breakpoint
-3. Border widths do NOT change between scales
-4. When a component is used on a touch-enabled desktop: provide the mobile-scale version for touch interaction targets
+1. Always design for both scales. Never design only for desktop or only for mobile.
+2. Use responsive tokens that automatically switch values at the breakpoint.
+3. Keep border widths the same between scales.
+4. On a touch-enabled desktop, provide the mobile-scale version for touch interaction targets.
 
 ---
 

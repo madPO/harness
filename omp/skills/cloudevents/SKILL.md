@@ -27,7 +27,7 @@ Load when the user asks to:
 
 ## CloudEvents Specification at a Glance
 
-CloudEvents is a **CNCF-graduated** (Jan 2024) vendor-neutral spec for describing event data. It solves the "every producer has its own envelope" problem by defining a minimal, portable set of metadata attributes.
+CloudEvents is a **CNCF-graduated** (Jan 2024) vendor-neutral spec for describing event data. It defines minimal, portable metadata attributes. These solve the "every producer has its own envelope" problem.
 
 ### Required Attributes
 
@@ -84,8 +84,8 @@ Content-Type header for structured mode: `application/cloudevents+json; charset=
 
 | Mode        | When to Use |
 |-------------|-------------|
-| **Structured** | All CloudEvent fields (attributes + data) go into the message body as a single JSON object. Simpler, self-contained. Preferred for most cases. |
-| **Binary**     | `data` goes into the body; attributes go into transport metadata (HTTP headers: `ce-*`, Kafka record headers). Lower overhead, better interop with non-CE consumers of the raw body. |
+| **Structured** | All CloudEvent fields (attributes + data) go into the message body as one JSON object. This mode is simpler and self-contained. Prefer it for most cases. |
+| **Binary**     | `data` goes into the body. Attributes go into transport metadata (HTTP headers: `ce-*`, Kafka record headers). This mode offers lower overhead. It improves interop with non-CE consumers of the raw body. |
 | **Batch**      | Array of structured CloudEvents in one HTTP body (`application/cloudevents-batch+json`). For HTTP only. |
 
 ---
@@ -341,8 +341,8 @@ cloudEvent["traceparent"] = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b
 
 Integrate with OpenTelemetry using the [Distributed Tracing Extension](https://github.com/cloudevents/spec/blob/main/cloudevents/extensions/distributed-tracing.md):
 
-1. On the **producer**: inject W3C `traceparent`/`tracestate` into the event via extension attributes before sending.
-2. On the **consumer**: extract `traceparent`/`tracestate` from the received CloudEvent and restore the span context.
+1. On the **producer**, inject W3C `traceparent`/`tracestate` into the event via extension attributes before sending.
+2. On the **consumer**, extract `traceparent`/`tracestate` from the received CloudEvent and restore the span context.
 3. Never modify the tracing extension once set on an event.
 
 OpenTelemetry semantic conventions:
@@ -385,7 +385,7 @@ Avoid putting hostnames or pod IPs in `source` — they change.
 
 ### When to Use `subject`
 
-Use `subject` to identify the *entity* within `source`. Enables routing/filtering without deserializing `data`:
+Use `subject` to identify the *entity* within `source`. This enables routing/filtering without deserializing `data`:
 - Order service events → `subject: order:<id>`
 - User events → `subject: user:<uuid>`
 
@@ -428,7 +428,7 @@ Use `subject` to identify the *entity* within `source`. Enables routing/filterin
 5. **Implement producers** — build the event, set required attributes + `time`, send.
 6. **Implement consumers** — parse the event, validate type, extract data, handle idempotently.
 7. **Add extension attributes** — at minimum, propagate distributed tracing via `traceparent`.
-8. **Test** — send a raw HTTP POST with `application/cloudevents+json` content-type to verify your consumer; use `curl` for quick checks.
+8. **Test** — Send a raw HTTP POST with `application/cloudevents+json` content-type to verify your consumer. Use `curl` for quick checks.
 
 ---
 

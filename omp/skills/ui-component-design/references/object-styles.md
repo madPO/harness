@@ -36,7 +36,7 @@ Border width is **scale-invariant** — the same on desktop and mobile.
 
 ## Shadows / Elevation
 
-Shadows are **reserved for elevated and transient surfaces** — they are not applied broadly.
+Reserve shadows for **elevated and transient surfaces**. Do not apply them broadly.
 
 | Usage | Shadow |
 |-------|--------|

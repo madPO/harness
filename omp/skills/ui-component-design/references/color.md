@@ -43,7 +43,7 @@ Use one token for multiple roles only after every rendered pair passes contrast 
 | 700–900 | Text content (body, heading) |
 | 600–900 | Icon content (meeting contrast minimums) |
 
-The scale is a starting point, not a contrast guarantee. A semantic border, muted icon, or selected-state token MUST be adjusted when its rendered pair fails the applicable WCAG threshold.
+The scale is a starting point, not a contrast guarantee. Adjust a semantic border, muted icon, or selected-state token when its rendered pair fails the applicable WCAG threshold.
 
 ### Color Scale Roles
 
@@ -61,7 +61,7 @@ The scale is a starting point, not a contrast guarantee. A semantic border, mute
 
 ## Background Layers and App Framing
 
-Background layers establish the application's visual architecture before individual components are styled:
+Background layers establish the application's visual architecture before you style individual components:
 
 | Layer | Usage |
 |-------|-------|
@@ -73,7 +73,7 @@ Background layers establish the application's visual architecture before individ
 **Rules:**
 - Do not use global gray tokens for background layers — use dedicated semantic surface tokens.
 - Background colors create dimension and hierarchy; they are NOT arbitrary component backgrounds.
-- Choose one app-framing pattern for the product, then apply it consistently. Do not switch Layer 1 and Layer 2 per component to create incidental contrast.
+- Choose one app-framing pattern for the product. Apply it consistently. Do not switch Layer 1 and Layer 2 per component to create incidental contrast.
 - Use `Input`, action, selected, and status roles for controls; do not repurpose frame layers as control states.
 - Use a subtle structural border only where a surface edge needs reinforcement. A required control boundary MUST still reach 3:1 against its adjacent surface.
 
@@ -88,7 +88,7 @@ Background layers establish the application's visual architecture before individ
 - Layer 1 = content regions (cards, galleries).
 - No Base within the application viewport.
 
-Use a pure black base only when the product explicitly calls for it. Keep Layer 1, Layer 2, and input surfaces distinct enough to preserve region boundaries without adding gratuitous borders.
+Use a pure black base only when the product explicitly calls for it. Keep Layer 1, Layer 2, and input surfaces distinct enough to preserve region boundaries. Avoid gratuitous borders.
 
 ---
 
@@ -101,7 +101,7 @@ Use a pure black base only when the product explicitly calls for it. Keep Layer 
 
 ### Theme Mode Rules
 
-- A light, dark, or darkest theme changes **values**, not semantic intent: the same `color.text.primary`, `color.surface.layer-1`, and action roles must exist in every mode.
+- A light, dark, or darkest theme changes **values**, not semantic intent. The same `color.text.primary`, `color.surface.layer-1`, and action roles must exist in every mode.
 - Bind production components to semantic names, not primitive values, so theme changes propagate predictably.
 - For side-by-side theme reviews, use separate preview namespaces per board. Activating two competing global mode sets produces ambiguous token resolution.
 - Never assume a light-mode pairing remains valid in dark mode. Recheck text, icons, selected rows, controls, and borders after every mode-value change.
@@ -117,7 +117,7 @@ Check the resolved, rendered foreground/background pairs; token names alone are 
 | Essential icons, focus indicators, input boundaries, selected indicators | 3:1 |
 | Text or icons on action fills | 4.5:1 for normal text; 3:1 for essential non-text UI |
 
-For each mode, test at least: primary and muted text on every surface; action foreground on its supporting and subtle surfaces; inverse text on action fills; selected labels/icons; and any border needed to identify a control.
+For each mode, test primary and muted text on every surface. Test action foreground on its supporting and subtle surfaces, and inverse text on action fills. Also test selected labels and icons, and any border needed to identify a control.
 
 ---
 

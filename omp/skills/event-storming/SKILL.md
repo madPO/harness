@@ -10,13 +10,13 @@ metadata:
 
 ## Goal and scope
 
-Given a description of how people work with an application, first extract use-cases in the user-story structure of [GitHub Spec Kit's specification template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md), then derive an understandable, traceable EventStorming model from them. Model business intentions, facts, decisions, and reactions, rather than a sequence of UI clicks or technical function calls.
+Start with a description of how people work with an application. Extract use-cases using the user-story structure in [GitHub Spec Kit's specification template](https://github.com/github/spec-kit/blob/main/templates/spec-template.md). Then derive an understandable, traceable EventStorming model from those use-cases. Model business intentions, facts, decisions, and reactions, rather than a sequence of UI clicks or technical function calls.
 
-Use the user's language and domain vocabulary. Preserve business distinctions; do not rename domain concepts merely to fit a familiar example. No repository inspection, coding, or external research is needed unless the user explicitly requests it or supplies source material to consult.
+Use the user's language and domain vocabulary. Preserve business distinctions; do not rename domain concepts merely to fit a familiar example. Inspect repositories, code, or conduct external research only when explicitly requested or when the user supplies source material to consult.
 
-Deliver the use-cases followed by the model, not just instructions on how to create them. Start with the information available, extract provisional use-cases before modeling blocks, then use interactive hotspot questions to resolve material business choices before final delivery. Update both layers with the answers. Do not stop at a passive list of questions when interactive clarification is available. Ask only about decisions the user must make, not facts already available in the supplied material.
+Deliver the use-cases followed by the model, not just instructions on how to create them. Start with the available information. Extract provisional use-cases before modeling blocks. Then use interactive hotspot questions to resolve material business choices before final delivery. Update both layers with the answers. Do not stop at a passive list of questions when interactive clarification is available. Ask only about decisions the user must make, not facts already available in the supplied material.
 
-Aggregate discovery is a required result, not an optional enrichment. Every local state-changing command must have a confirmed aggregate, an explicitly labeled candidate aggregate, or an ownership hotspot explaining why no defensible candidate can be named. Missing rules normally lead to a candidate with open questions, not silent omission. Read-only journeys and external-only work do not require local aggregates.
+Aggregate discovery is a required result, not an optional enrichment. Every local state-changing command must have a confirmed aggregate, an explicitly labeled candidate aggregate, or an ownership hotspot. The hotspot must explain why no defensible candidate can be named. Missing rules normally lead to a candidate with open questions, not silent omission. Read-only journeys and external-only work do not require local aggregates.
 
 ## Evidence discipline
 
@@ -45,12 +45,12 @@ Colors are common workshop conventions, not required syntax. Always include text
 ### Distinctions to preserve
 
 - **Event versus command:** `Approve Application` is an intention; `Application Approved` is a fact. Do not equate command issuance with success.
-- **Business event versus interaction:** opening a tab, clicking a button, or loading a page is ordinarily interaction context. Include it as a domain event only if the narrative gives it business significance, such as an acknowledgement or auditable access.
+- **Business event versus interaction:** opening a tab, clicking a button, or loading a page is ordinarily interaction context. Include it as a domain event only if the narrative gives it business significance. Examples include an acknowledgement or auditable access.
 - **Policy versus human decision:** an automatic business reaction is a policy. A reviewer deciding after reading information is an actor issuing a command, not an automatic policy. A policy may request human work without deciding its outcome.
-- **Aggregate versus entity:** a business entity has identity and continuity; an aggregate is a decision and consistency boundary containing a root entity and, where supported, other entities and value objects. Its root controls changes within that boundary. A noun, table, screen, actor, or service is not automatically an aggregate. Confirm a boundary only with evidence of state ownership and an invariant; otherwise expose a candidate with an explicit assumption and ownership hotspot. Aggregate discovery does not prescribe behavior-heavy classes, storage layout, or a one-to-one mapping to implementation entities.
+- **Aggregate versus entity:** a business entity has identity and continuity. An aggregate is a decision and consistency boundary containing a root entity. Where supported, it also contains other entities and value objects. Its root controls changes within that boundary. A noun, table, screen, actor, or service is not automatically an aggregate. Confirm a boundary only with evidence of state ownership and an invariant. Otherwise expose a candidate with an explicit assumption and ownership hotspot. Aggregate discovery does not prescribe behavior-heavy classes, storage layout, or a one-to-one mapping to implementation entities.
 - **Read model versus command:** viewing or filtering information does not necessarily change business state. Represent the information and interaction without manufacturing a state-changing command/event pair.
 - **External system versus aggregate:** an external provider is not a local aggregate. Show the request crossing the scope boundary and the reported result; include a local decision owner only when supported.
-- **Event handler:** model its business role as a policy if it requests further action, or as a read-model update if it changes decision-support information. Do not add technical handler classes to the business model.
+- **Event handler:** model its business role as a policy if it requests further action. Model it as a read-model update if it changes decision-support information. Do not add technical handler classes to the business model.
 - **Unit:** clarify through responsibility. It may mean an aggregate, an organizational actor, an external system, or a larger responsibility boundary; never map the word mechanically to an aggregate.
 
 ## Workflow
@@ -61,16 +61,16 @@ Identify the described roles, intentions, state changes, rules, information need
 
 Separate screen navigation from business behavior. Navigation may explain where an actor sees a read model or issues a command, but does not determine process boundaries.
 
-Before naming EventStorming blocks or choosing process boundaries, turn the evidence into goal-oriented use-cases using Spec Kit's **User Scenarios & Testing** structure. This is a business-analysis adaptation of its user stories, not a request to generate a complete Spec Kit feature specification, branch metadata, implementation plan, or tasks.
+Before naming EventStorming blocks or choosing process boundaries, turn the evidence into goal-oriented use-cases. Use Spec Kit's **User Scenarios & Testing** structure. This adapts its user stories for business analysis. Do not generate a complete Spec Kit feature specification, branch metadata, implementation plan, or tasks.
 
 For each use-case:
 1. Assign a stable ID such as `UC1` and a short user-story title. Describe the actor, goal, and value in plain language; retain a source phrase or clarification reference.
 2. Assign importance with Spec Kit's `P1`, `P2`, `P3`, etc. and explain **Why this priority**. Use supplied priorities when present; otherwise explicitly label a proposed ranking as inferred and give its rationale. If no defensible ranking is available, use **Unspecified** rather than inventing importance. Priority is not causal order; `UC1` is an ID, not a ranking. Process IDs such as `P1` are a separate namespace.
-3. Describe an **Independent Test**: the business action, observable result, and value that demonstrate this journey independently. Use supplied preconditions or existing artifacts; do not invent setup workflows or claim independence where another use-case is a prerequisite. Name any such dependency.
-4. Record **Acceptance Scenarios** with stable IDs such as `UC1-AS1`, using **Given** (supported initial state), **When** (actor action or external trigger), **Then** (supported observable outcome). Include described alternatives, not hypothetical failures. Mark missing preconditions or outcomes as `[NEEDS CLARIFICATION: ...]` with a stable use-case hotspot ID such as `UC1-H1`; do not turn the unknown into a success criterion.
+3. Describe an **Independent Test**: the business action, observable result, and value that demonstrate this journey independently. Use supplied preconditions or existing artifacts. Do not invent setup workflows or claim independence where another use-case is a prerequisite. Name any such dependency.
+4. Record **Acceptance Scenarios** with stable IDs such as `UC1-AS1`. Use **Given** (supported initial state), **When** (actor action or external trigger), **Then** (supported observable outcome). Include described alternatives, not hypothetical failures. Mark missing preconditions or outcomes as `[NEEDS CLARIFICATION: ...]` with a stable use-case hotspot ID such as `UC1-H1`. Do not turn the unknown into a success criterion.
 5. Collect described **Edge Cases** and genuinely unresolved boundary questions. A question is not an accepted scenario or a new requirement. Do not invent error handling, performance targets, or domain rules to fill the structure.
 
-Group steps that deliver one user goal into a journey rather than creating a use-case for every click or command. Keep independent goals separate. A multi-actor journey may be one use-case when its actions serve one outcome. Preserve read-only and external-only use-cases. If the goal itself is unknown, retain a provisional use-case with an explicit goal hotspot.
+Group steps that deliver one user goal into a journey. Do not create a use-case for every click or command. Keep independent goals separate. A multi-actor journey may be one use-case when its actions serve one outcome. Preserve read-only and external-only use-cases. If the goal itself is unknown, retain a provisional use-case with an explicit goal hotspot.
 
 These use-cases become the basis for every subsequent pass. Keep the original evidence available for rules and ownership details: restructuring it into scenarios must not discard or override it. Use-case completion may be information access or an external result, not necessarily a local domain event.
 
@@ -93,7 +93,7 @@ A read-only journey can be an information-access process: specify its actor, goa
 
 ### 3. Build the event timeline
 
-Extract business facts from the use-case acceptance outcomes and their source evidence, and order them by causality. Map stated Given conditions to context or rules, When actions to causes, and Then outcomes to business facts or information-access completion as appropriate; do not mechanically turn every Then into a domain event. Do not impose a total ordering where the narrative permits independent or parallel work.
+Extract business facts from the use-case acceptance outcomes and their source evidence. Order them by causality. Map stated Given conditions to context or rules, and When actions to causes. Map Then outcomes to business facts or information-access completion as appropriate. Do not mechanically turn every Then into a domain event. Do not impose a total ordering where the narrative permits independent or parallel work.
 
 Include rejection, failure, cancellation, and expiration events only when described. For an outcome that is not specified, attach a hotspot at the relevant command or decision.
 
@@ -117,14 +117,14 @@ For each local state-changing command:
 1. Identify the business object whose identity and lifecycle carry the affected state. For creation, consider the identity being created; do not invent a registry aggregate merely because the object does not exist yet.
 2. Identify the state the decision needs and the changes it owns. Record stated preconditions and invariants: what must remain true when the change is accepted?
 3. Propose the smallest cohesive boundary that owns that decision and protects those rules. Identify its root and internal entities/value objects only where supported; do not absorb every referenced entity into the boundary.
-4. Classify the boundary as **confirmed** when ownership and a consistency rule are supported, or **candidate** when ownership, the rule, or membership remains inferred. An entity's name or a state-changing verb alone is not enough to confirm an aggregate.
+4. Classify the boundary as **confirmed** when ownership and a consistency rule are supported. Classify it as **candidate** when ownership, the rule, or membership remains inferred. An entity's name or a state-changing verb alone is not enough to confirm an aggregate.
 5. Assign the command to that boundary and link its described resulting events. For a candidate, label the ownership link as inferred and attach precise hotspots for the missing rules. Do not invent an invariant to fill the output.
 
 Reuse the same aggregate ID across processes when they operate on the same identity, state, and rules. Different processes or actors do not by themselves imply different aggregates. Likewise, a shared noun does not prove shared ownership.
 
-When a rule spans candidate boundaries, record which state must remain consistent and who could own the decision as a hotspot. Do not silently merge the boundaries or assert atomic changes across them. A policy coordinates follow-up intentions; it is not automatically the owner of all participating state.
+When a rule spans candidate boundaries, record a hotspot. Identify which state must remain consistent and who could own the decision. Do not silently merge the boundaries or assert atomic changes across them. A policy coordinates follow-up intentions; it is not automatically the owner of all participating state.
 
-If even a candidate cannot be named from the narrative, retain the command with an explicit **unresolved owner** hotspot explaining what identity or state ownership is missing. External-only commands must instead identify their external system; read-only interactions must state that no local state change was described. These exceptions must be visible, not blank ownership fields.
+If the narrative cannot support even a candidate, retain the command with an explicit **unresolved owner** hotspot. Explain which identity or state ownership is missing. External-only commands must instead identify their external system. Read-only interactions must state that no local state change was described. Make these exceptions visible; do not leave ownership fields blank.
 
 ### 6. Link processes and branches
 
@@ -145,45 +145,45 @@ Distinguish causality from mere sequence. At branches name the stated condition 
 
 ### 7. Check use-case coverage
 
-Before clarification, check that every use-case and acceptance scenario has a process mapping or a visible hotspot explaining why it cannot yet be modeled. Each process and business block must be justified by a use-case and original or clarified evidence, not invented to complete a diagram. Unknown Then outcomes remain hotspots; they cannot authorize events. Priorities affect presentation, not causality.
+Before clarification, check every use-case and acceptance scenario for a process mapping. Otherwise, provide a visible hotspot explaining why the use-case or scenario cannot yet be modeled. Justify each process and business block with a use-case and original or clarified evidence. Do not invent them to complete a diagram. Unknown Then outcomes remain hotspots; they cannot authorize events. Priorities affect presentation, not causality.
 
 ### 8. Resolve material hotspots interactively
 
-Use the `ask` tool when available in interactive mode. First give a short provisional explanation of the affected use-case, process, or aggregate and what remains unknown; do not require the user to review a full model before answering. Resolve use-case goal or outcome questions before questions that depend on those answers. Use-case hotspots keep their `UC1-H1` IDs when referenced by the model.
+Use the `ask` tool when available in interactive mode. First give a short provisional explanation of the affected use-case, process, or aggregate. Explain what remains unknown. Do not require the user to review a full model before answering. Resolve use-case goal or outcome questions before questions that depend on those answers. Use-case hotspots keep their `UC1-H1` IDs when referenced by the model.
 
 **Choose and order questions**
 - Ask about materially different business choices affecting goals, ownership, invariants, human versus automatic decisions, causal ordering, or outcomes. Do not survey cosmetic wording, technical implementation choices, or every unspecified detail.
-- Reuse each hotspot's stable ID as the question ID and name the affected use-case, scenario, and block IDs as applicable. Split independent decisions into separate questions instead of bundling ownership, rules, and outcomes into one answer.
+- Reuse each hotspot's stable ID as the question ID. Name the affected use-case, scenario, and block IDs as applicable. Split independent decisions into separate questions instead of bundling ownership, rules, and outcomes into one answer.
 - Batch related independent questions in one `ask` call. Resolve prerequisite decisions first; generate dependent options only after their prerequisite is answered.
 - Do not ask for facts already stated in the narrative or prior answers. Do not manufacture additional business scope just to produce a survey.
 
 **Offer meaningful choices**
-- Provide 2–5 distinct, plausible options per question, using short domain-language labels and a brief description of each option's business consequence or tradeoff.
+- Provide 2–5 distinct, plausible options per question. Use short domain-language labels and briefly describe each option's business consequence or tradeoff.
 - Options are hypotheses for the user to choose, not established rules or events. Ground them in the supplied domain and explain any inference. Do not present generic architecture alternatives as business choices.
 - Recommend an option only when supplied rules or goals justify it; explain why in its description. Otherwise leave `recommended` unset. Never treat a recommendation or an unanswered question as consent.
 - Use single selection for mutually exclusive decisions; set `multi: true` only when choices can legitimately coexist.
 - The `ask` UI automatically adds **Other (type your own)**. Do not supply a duplicate Other option. Explicitly tell the user they may enter a custom answer; accept it even when it matches none of the suggestions.
-- Where postponement is meaningful, include an option such as **Keep unresolved** with the consequence that the aggregate or branch remains provisional. A skipped or unanswered question likewise remains open.
-- If `ask` is unavailable or the run is non-interactive, provide equivalent numbered questions with labeled options, consequences, and an invitation to enter a custom answer. Do not fabricate responses or claim an interactive survey occurred. An explicit request for no questions instead leaves hotspots open in the delivered model.
+- Where postponement is meaningful, include an option such as **Keep unresolved**. Explain that the aggregate or branch remains provisional. A skipped or unanswered question likewise remains open.
+- If `ask` is unavailable or the run is non-interactive, provide equivalent numbered questions. Include labeled options, consequences, and an invitation to enter a custom answer. Do not fabricate responses or claim an interactive survey occurred. An explicit request for no questions instead leaves hotspots open in the delivered model.
 
 **Apply answers and converge**
 - Treat selected choices and free-text answers as new source evidence. Record the answer against its hotspot ID and distinguish it from the original narrative and remaining inferences.
-- Update every affected use-case, priority rationale, independent test, acceptance scenario, coverage link, catalog entry, flow, process boundary, aggregate inventory row, and alternative outcome. Preserve IDs when refining the same journey or scenario. Promote a candidate only when the answers actually establish the required ownership and invariant.
-- If a custom answer resolves only part of a question, apply that part first, then ask only about the remaining material ambiguity. If it contradicts earlier evidence, ask whether it replaces that rule or describes a separate context; do not silently overwrite the conflict.
-- Mark hotspots **resolved** only when their questions are answered, or **deferred** when the user chooses to postpone them. Keep unanswered hotspots **open**; deferred is not resolved. Preserve the status in every reference: a deferred question remains an unknown rule or outcome, but must not be labeled open elsewhere in the model.
-- Repeat only for material questions newly exposed by answers. Do not re-ask resolved or deferred questions unless new conflicting evidence appears or the user explicitly revisits them. Stop when material hotspots are resolved or deferred, no material questions remain, or the user asks to finish; deliver the model with all remaining uncertainties visible.
+- Update every affected use-case, priority rationale, independent test, acceptance scenario, and coverage link. Also update affected catalog entries, flows, process boundaries, aggregate inventory rows, and alternative outcomes. Preserve IDs when refining the same journey or scenario. Promote a candidate only when the answers actually establish the required ownership and invariant.
+- If a custom answer resolves only part of a question, apply that part first. Then ask only about the remaining material ambiguity. If the answer contradicts earlier evidence, ask whether it replaces that rule or describes a separate context. Do not silently overwrite the conflict.
+- Mark hotspots **resolved** only when their questions are answered. Mark them **deferred** when the user chooses to postpone them. Keep unanswered hotspots **open**; deferred is not resolved. Preserve the status in every reference. A deferred question remains an unknown rule or outcome, but must not be labeled open elsewhere in the model.
+- Repeat only for material questions newly exposed by answers. Do not re-ask resolved or deferred questions unless new conflicting evidence appears or the user explicitly revisits them. Stop when material hotspots are resolved or deferred, no material questions remain, or the user asks to finish. Deliver the model with all remaining uncertainties visible.
 
 ### 9. Check the use-cases and model before delivery
 
 - Every described business action and outcome is represented, or explicitly retained as interaction context.
-- Use-cases precede the model and include a plain-language journey, priority with evidence or explicit inference, rationale, independent test, and Given/When/Then acceptance scenarios.
-- Every use-case and scenario maps to process/block IDs or explicit read-only context; unknown goals and outcomes map to hotspots instead of fabricated behavior.
+- Use-cases precede the model. Each includes a plain-language journey, priority with evidence or explicit inference, rationale, independent test, and Given/When/Then acceptance scenarios.
+- Every use-case and scenario maps to process/block IDs or explicit read-only context. Unknown goals and outcomes map to hotspots instead of fabricated behavior.
 - Every process and block traces to the originating use-case and supplied evidence; priority has not been treated as temporal ordering.
 - Process boundaries follow goals, not page or service boundaries.
 - Events are facts and commands are intentions.
 - Policies have a trigger and an outgoing action; no unexplained automation.
 - Actors retain human decisions and their information needs.
-- Every local state-changing command maps to a confirmed or candidate aggregate in both the catalog and flow, or has an explicit unresolved-owner hotspot.
+- Every local state-changing command maps to a confirmed or candidate aggregate in both the catalog and flow. Otherwise, it has an explicit unresolved-owner hotspot.
 - Confirmed aggregates have evidenced ownership and invariants; candidates state their ownership assumptions and missing rules without manufacturing either.
 - Aggregate IDs are reused across related processes; referenced entities are not automatically internal members.
 - External-only and read-only paths explicitly explain why no local aggregate applies.
@@ -191,7 +191,7 @@ Use the `ask` tool when available in interactive mode. First give a short provis
 - IDs and cross-process links resolve, including handoffs.
 - Inferences are visible and no implementation architecture has been asserted.
 - Material hotspots have been offered through interactive questions when available, or the non-interactive/no-questions exception is stated.
-- Answers are traceable to hotspot IDs and reflected consistently throughout the model; suggested but unselected options are not presented as facts.
+- Answers are traceable to hotspot IDs and reflected consistently throughout the model. Suggested but unselected options are not presented as facts.
 - Open and deferred hotspots remain visible; resolved questions are not asked again.
 
 ## Required output
@@ -253,7 +253,7 @@ Include every acceptance scenario, including unresolved ones. Use multiple refer
 | P1-C1 | Command | ... | ... | UC1 / UC1-AS1 | Short source phrase |
 | P1-E1 | Domain event | ... | ... | UC1 / UC1-AS1 | Short source phrase |
 
-Include confirmed and candidate aggregates discovered in step 5 in the block catalog; reference the same ID when an aggregate is reused. Include policies, read models, external systems, and hotspots as applicable. The responsibility column must capture a policy's trigger/condition/action and an aggregate's state ownership and supported invariant. For candidates, state the inferred ownership and unknown rule instead of repeating the name. Trace supporting rules to their use-case and evidence even when no individual scenario specifies them.
+Include confirmed and candidate aggregates discovered in step 5 in the block catalog. Reference the same ID when an aggregate is reused. Include policies, read models, external systems, and hotspots as applicable. The responsibility column must capture a policy's trigger/condition/action. It must also capture an aggregate's state ownership and supported invariant. For candidates, state the inferred ownership and unknown rule instead of repeating the name. Trace supporting rules to their use-case and evidence even when no individual scenario specifies them.
 
 **Flow**
 
@@ -266,7 +266,7 @@ P1-E1 --triggers--> P1-POL1 [Policy: ...]
 P1-POL1 --issues--> P1-C2 [Command: ...]
 ```
 
-This is a syntax example, not mandatory content. Adapt it to actual evidence. Show supported branches and external interactions explicitly. For a candidate, use `[Candidate aggregate: ...]` and `--provisionally handled by (inferred)-->`. Only when no defensible candidate can be named may the command link directly to the described result; annotate that link with the unresolved-owner hotspot ID.
+This is a syntax example, not mandatory content. Adapt it to actual evidence. Show supported branches and external interactions explicitly. For a candidate, use `[Candidate aggregate: ...]` and `--provisionally handled by (inferred)-->`. The command may link directly to the described result only when no defensible candidate can be named. Annotate that link with the unresolved-owner hotspot ID.
 
 Mermaid is optional when requested or useful; a typed text flow is the default. Diagram labels and IDs must agree with the catalog.
 

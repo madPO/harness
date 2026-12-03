@@ -1,6 +1,10 @@
 ---
 name: functional-thinking
-description: Teach functional programming thinking and principles when writing or reviewing code. Load when the user asks to write code in a functional style, refactor code to be more functional, review code for side effects and purity, design immutable data structures, use higher-order functions, or apply layered architecture. Language-agnostic — principles apply to any language. Covers actions/calculations/data distinction, immutability, first-class functions, functional iteration, timeline analysis for async code, and reactive/layered architecture patterns.
+description: >-
+  Apply functional programming principles when writing or reviewing code.
+  Use for functional refactoring, purity, side effects, immutable data, higher-order functions, asynchronous coordination, and layered architecture.
+  Covers actions, calculations, data, collection transformations, timeline analysis, and reactive architecture.
+  These principles apply across languages.
 metadata:
   author: madPO <social@madpo.me>
   version: '1.0'
@@ -9,60 +13,57 @@ metadata:
 
 # Functional Thinking
 
-A language-agnostic guide to functional programming principles. These are thinking tools, not syntax rules — they apply equally to Go, C#, TypeScript, Python, Rust, or any other language.
+Use these principles to reason about code, not to enforce a particular syntax.
+Apply them in Go, C#, TypeScript, Python, Rust, or another language.
 
 ## Core Mental Model
 
-Every piece of code belongs to one of three categories. Identify which category each piece of code belongs to before writing or reviewing it.
+Classify code as actions, calculations, or data before writing or reviewing it.
 
-### 1. Actions (A) — time-dependent code
+### Actions: time-dependent operations
 
-Code whose result depends on **when** or **how many times** it is called.
+An action depends on when or how often it runs.
+An operation that changes something outside its scope is also an action.
 
-Characteristics:
-- Reads from or writes to external state (database, file, network, clock, random)
-- Mutates shared mutable state
-- Has observable side effects outside its own scope
-- Calling it zero times vs. once vs. ten times produces different outcomes in the world
+Actions include:
 
-Examples: sending an email, saving to a database, reading the current time, writing to a log, modifying a global variable, rendering to UI.
+- Reading or writing a database, file, or network connection.
+- Reading the clock or a random source.
+- Mutating shared state.
+- Sending email, writing logs, or rendering a UI.
 
-Rule: **treat actions as dangerous**. Contain them, minimize them, push them to the edges of the system.
+Keep actions explicit and contained.
+Push actions toward system boundaries.
 
-### 2. Calculations (C) — pure transformations
+### Calculations: pure transformations
 
-Code that maps inputs to outputs with no observable effects outside itself. Same inputs always produce same outputs.
+A calculation maps inputs to outputs without observable effects outside its scope.
+The same inputs produce the same outputs.
 
-Characteristics:
-- No external reads or writes
-- No mutation of anything outside its scope
-- Can be called any number of times, in any order, without consequence
-- Trivially testable: no setup, no teardown, no mocks
+Calculations:
 
-Examples: computing a total price, validating an email format, filtering a list, sorting, parsing.
+- Read no changing external state.
+- Leave caller-owned and shared state unchanged.
+- Allow repeated calls without changing the outside world.
+- Support direct input-output tests without external services.
 
-Rule: **prefer calculations over actions wherever possible**. Most "business logic" should be calculations.
+Examples include computing totals, validating formats, filtering collections, sorting copies, and parsing values.
 
-### 3. Data (D) — inert facts
+Prefer calculations for business rules.
 
-Passive values that represent facts. Data does not execute. It is transparent and inspectable.
+### Data: passive values
 
-Characteristics:
-- Records, lists, maps, primitive values
-- No behavior, no side effects
-- Can be serialized, logged, compared, sent over the wire as-is
+Data represents facts without executing behavior.
+Examples include records, lists, maps, and primitive values.
+Data makes facts available for inspection, comparison, storage, and transfer.
 
-Rule: **prefer data over calculations, prefer calculations over actions**. The more your system is built from data, the simpler it is to reason about.
-
----
+Prefer data over calculations, and calculations over actions, when each option satisfies the requirement.
 
 ## Principle 1: Separate Actions from Calculations
 
-When you see a function that mixes time-dependent behavior with pure logic, split it.
+Extract pure logic when a function mixes computation with external reads or writes.
+Keep the remaining action responsible for effects.
 
-**Smell:** a function that both reads/writes state AND computes something.
-
-**Refactoring pattern — extract the calculation:**
 ```
 // Before: action + calculation mixed
 function applyDiscount() {
@@ -80,21 +81,24 @@ function applyDiscount() {           // action: thin wrapper
 }
 ```
 
-**How to extract:**
-1. Identify implicit inputs (reads from outside arguments) → make them explicit parameters
-2. Identify implicit outputs (writes to outside, mutations) → return values instead
-3. The residual function that still has side effects is your action; everything else is a calculation
+To extract a calculation:
 
----
+1. Identify reads from outside the function's arguments.
+2. Pass those values as explicit parameters.
+3. Identify external writes and mutations.
+4. Return calculated values instead of applying those effects.
+5. Leave external reads and writes in the action.
 
-## Principle 2: Minimize Implicit Inputs and Outputs
+## Principle 2: Make Inputs and Outputs Explicit
 
-Every implicit input or output is a coupling point that limits when and where you can call the function.
+Implicit inputs and outputs couple a function to its surroundings.
+That coupling limits where and when the function can run.
 
-- **Implicit input**: anything the function reads that isn't an argument (global variable, closure over mutable state, `this`, current time, database)
-- **Implicit output**: anything the function affects beyond its return value (mutation of a passed-in reference, global write, I/O)
+An **implicit input** is an external value the function reads without receiving it as an argument.
+Examples include globals, captured mutable state, mutable instance state, the clock, and database contents.
 
-**Goal:** make inputs and outputs explicit. Not always possible for actions, but minimize them.
+An **implicit output** is an observable effect beyond the return value.
+Examples include mutating an argument, changing a global, or performing I/O.
 
 ```
 // Implicit input: reads global `taxRate`
@@ -108,18 +112,20 @@ function calcTax(price, taxRate) {
 }
 ```
 
-A function with only explicit inputs/outputs is a **calculation**. A function with any implicit input or output is an **action**.
+Pass changing values explicitly and return results where practical.
+Keep unavoidable effects visible in actions.
+Passing a database or clock as an argument does not make its use pure.
+A calculation still requires deterministic results and no observable external effects.
 
----
+## Principle 3: Preserve Data with Copy-on-Write
 
-## Principle 3: Immutability via Copy-on-Write
+When callers need the original value unchanged, return an updated copy.
 
-When you need to "modify" data, produce a new copy with the change applied. Leave the original untouched.
+To apply copy-on-write:
 
-**Three steps of copy-on-write:**
-1. Make a copy of the data structure
-2. Modify the copy
-3. Return the copy (do not return or use the original)
+1. Copy the data structure.
+2. Modify the copy.
+3. Return the copy.
 
 ```
 // Mutable (action — mutates input)
@@ -136,19 +142,26 @@ function addItem(cart, item) {
 }
 ```
 
-**Shallow copy is sufficient** when inner structures are not mutated. For nested mutations, copy each level you touch.
+A shallow copy is sufficient when nested values remain unchanged.
+For nested updates, copy each level along the changed path.
+Mutation of a private copy does not make the calculation impure.
 
-**Defensive copying:** when passing data to untrusted code (third-party libraries, legacy systems), deep copy before passing in and deep copy whatever comes back. This creates a safe zone around your immutable code.
+### Defensive copying
 
----
+Protect immutable data when crossing a boundary into code that may mutate or retain references.
+Copy outgoing values when the recipient could modify shared data.
+Copy incoming values when the source could modify them later.
+Use deep copies when nested mutable values require isolation.
+Do not copy values already protected by ownership or immutability guarantees.
 
-## Principle 4: First-Class Functions and Higher-Order Functions
+## Principle 4: Use Functions as Values
 
-Functions are values. Pass them, return them, store them. This is the primary tool for eliminating duplication and creating composable abstractions.
+Pass, return, or store functions when behavior needs to vary.
+Use higher-order functions to share structure without duplicating behavior.
 
-### Code smell: implicit argument in function name
+### Replace values embedded in function names
 
-When multiple functions differ only in a value that is baked into the name, that value should be an explicit argument.
+When functions differ only by a named value, consider making that value an argument.
 
 ```
 // Smell: three nearly identical functions
@@ -160,9 +173,13 @@ function setShippingByName(cart, name, ship) { ... }
 function setFieldByName(cart, name, field, value) { ... }
 ```
 
-### Refactoring: replace body with callback
+Keep separate functions when their rules or contracts differ.
 
-When multiple pieces of code share structure but differ in a central block, extract the structure and pass the varying block as a function.
+### Replace varying behavior with a callback
+
+When code shares structure but differs in behavior, extract the structure.
+Pass the behavior as a function.
+Reuse an existing collection operation when one fits.
 
 ```
 // Before: duplicated loop structure
@@ -181,9 +198,10 @@ function forEach(array, fn) {
 forEach(orders, doSomethingSpecific)
 ```
 
-### Returning functions from functions
+### Return specialized functions
 
 Use closures to capture configuration and produce specialized functions.
+Captured mutable state can make the resulting function an action.
 
 ```
 function makeMultiplier(factor) {
@@ -193,91 +211,95 @@ var double = makeMultiplier(2)
 var triple = makeMultiplier(3)
 ```
 
----
+## Principle 5: Transform Collections Clearly
 
-## Principle 5: Functional Iteration (map / filter / reduce)
+Use collection operations when they express the transformation more clearly than a loop.
 
-Replace explicit loops with declarative transformations when operating on collections.
+| Operation | Purpose | Result |
+|-----------|---------|--------|
+| `map` | Transform each element | One output element per input element |
+| `filter` | Keep elements that satisfy a predicate | Matching elements |
+| `reduce` / `fold` | Combine elements with an accumulator | One accumulated value |
 
-| Tool | Purpose | Returns |
-|------|---------|---------|
-| `map` | Transform each element | New collection of same length |
-| `filter` | Keep elements matching predicate | Subset collection |
-| `reduce` / `fold` | Accumulate elements into a single value | Any value |
+To keep transformations readable:
 
-**Tips for chaining:**
-- **Name intermediate steps** when chains get long — assign each step to a named variable or function
-- **Name callbacks** when their logic is non-trivial — gives the code readable intent
-- **Use many small steps** — prefer several simple transformations over one complex one
-- **Work on whole collections** — avoid mixing loop-level logic with element-level logic
+1. Name intermediate results when a chain becomes difficult to follow.
+2. Name callbacks when their logic needs explanation.
+3. Separate collection processing from individual element rules.
+4. Prefer simple transformations over dense callbacks.
 
-`reduce` is the most powerful: it can implement `map`, `filter`, and arbitrary aggregations. Use it when you need to build up a value (sum, object, tree) from a sequence.
+Use `reduce` for accumulation, such as sums, maps, or trees.
+Prefer `map` or `filter` when those operations express the intent directly.
+Keep loops when they improve clarity or avoid unnecessary allocation and repeated traversal.
 
----
+## Principle 6: Design Layers with Clear Dependencies
 
-## Principle 6: Layered (Stratified) Design
+Layered design, also called stratified design, separates levels of abstraction.
+Higher layers depend on lower layers, not the reverse.
+Functions call within their layer or below it.
 
-Organize code into layers where each function calls only functions from the same layer or below. Higher layers depend on lower layers, never the reverse.
-
-```
-[Business rules layer]        ← knows only domain concepts
-        ↓
-[Domain model layer]          ← knows about carts, products, users
-        ↓
-[Data structure utilities]    ← knows about arrays, maps, records
-        ↓
-[Language primitives]         ← arithmetic, string ops, etc.
+```mermaid
+flowchart TD
+    Rules[Business rules] --> Domain[Domain model]
+    Domain --> Structures[Data structure utilities]
+    Structures --> Primitives[Language primitives]
 ```
 
-**Four patterns of stratified design:**
+Use these patterns:
 
-1. **Straightforward implementation** — every function is written at a single level of abstraction. If one line reads as high-level domain language and the next as low-level array manipulation, split them.
+- **Single abstraction level:** keep each function focused on one level.
+  Extract low-level manipulation when it obscures domain rules.
+- **Abstraction barrier:** hide a data structure's representation behind a small interface.
+  Keep callers dependent on that interface, not the representation.
+- **Minimal interface:** expose only operations that callers need.
+  Add specialized behavior above the shared layer when possible.
+- **Convenience layer:** wrap lower-level operations when the wrapper makes a use case clearer.
 
-2. **Abstract barrier** — a layer of functions that hides the representation of a data structure. Code above the barrier uses only the barrier functions; it does not know whether a "cart" is an array, a map, or a database row. Change the representation freely without touching the upper layers.
+Lower layers often have more callers, so changes can have wider effects.
+Higher layers often contain specialized business rules.
+Test shared lower-level contracts directly.
+Use integration or acceptance tests for behavior that crosses layers.
+Choose test depth by risk, not layer position alone.
 
-3. **Minimal interface** — keep each layer's API as small as possible. Every function added to a layer is a function that upper layers may become dependent on. Prefer adding to a higher layer.
+## Principle 7: Analyze Concurrent Timelines
 
-4. **Comfort layers** — a thin layer of convenience functions that wraps lower-level primitives for a specific use case. These exist to make calling code more expressive.
+Concurrent actions can race when they access shared mutable resources.
+Those resources include memory, files, databases, and external services.
 
-**What to read from the call graph:**
-- Functions at the **top** are easy to change (business rules) and hard to reuse
-- Functions at the **bottom** are hard to change (primitives) but highly reusable
-- Functions at the **bottom** deserve the most rigorous testing
-- Functions at the **top** should be tested at integration/acceptance level
+To analyze timelines:
 
----
+1. Draw sequential steps in one column, from top to bottom.
+2. Draw each independently scheduled task in a separate column.
+3. Mark shared resources and required ordering.
+4. Consider every interleaving allowed by synchronization.
 
-## Principle 7: Timeline Analysis for Concurrent/Async Code
+Reduce coordination risks:
 
-Actions that share mutable state across concurrent timelines are the source of race conditions.
+- **Use fewer timelines.** Avoid concurrency that provides no useful benefit.
+- **Shorten timelines.** Reduce steps that can interleave around shared resources.
+- **Remove shared mutation.** Give each timeline independent data or clear ownership.
 
-**Timeline diagram rules:**
-- Sequential steps on the same thread go in a single column, top to bottom
-- Each new async call (callback, goroutine, thread) starts a new parallel column
-- Concurrent columns can interleave in any order
+Choose coordination by the required guarantee:
 
-**Three principles for safe timelines:**
-1. **Fewer timelines** — the fewer independent threads of execution, the fewer possible orderings
-2. **Shorter timelines** — the fewer steps per timeline, the fewer interleavings
-3. **No shared mutable state** — timelines that share no mutable resources cannot interfere
+| Mechanism | Guarantee | Use |
+|-----------|-----------|-----|
+| Queue with one consumer | Serial processing of queued updates | Coordinate writes to shared state |
+| Barrier or join | Wait for required tasks to finish | Combine parallel results before continuing |
+| Once primitive | At most one execution within the primitive's scope | Prevent duplicate initialization or triggering |
 
-**Tools for timeline coordination:**
+Check the mechanism's scope.
+A process-local once primitive does not prevent duplicates across processes or restarts.
 
-- **Queue** — serialize concurrent updates to shared state. Instead of multiple timelines updating a value directly, they enqueue updates; a single consumer processes them in order.
+Make asynchronous results explicit through promises, futures, callbacks, or continuations.
+Distinguish starting an operation from receiving its completed result.
 
-- **Cut / barrier / join** — wait for N parallel timelines to complete before proceeding. Useful when you fire multiple async operations and need all results before the next step.
-
-- **Once** — a primitive that ensures an action executes at most once regardless of how many timelines trigger it. Prevents double-send and double-initialize bugs.
-
-**Async output principle:** in an async context, use a callback (or promise/continuation) as the explicit output instead of a return value. The callback is the return value.
-
----
-
-## Principle 8: Reactive and Layered Architecture
+## Principle 8: Keep Reactive Effects and Architecture Explicit
 
 ### Reactive architecture
 
-Decouple cause from effect by modeling state as observable cells. Instead of calling downstream effects directly, update a cell; interested parties subscribe to changes.
+Reactive architecture separates state changes from subscribed effects.
+Producers update observable state.
+Subscribers react to those updates.
 
 ```
 // Imperative: cause directly triggers all effects
@@ -298,69 +320,54 @@ function updateCart(item) {
 }
 ```
 
-Benefits: decouples producers from consumers; new effects can be added without touching the cause.
+Subscriptions let consumers change without changing the producer.
+The indirect flow can hide execution order.
+Use reactive architecture when independent subscribers justify that indirection.
+Prefer direct calls for simple one-to-one relationships.
 
-Trade-off: the indirect flow can make execution order less obvious. Use where the number of effect handlers is likely to grow; avoid for simple one-to-one causes.
+### Derived reactive values
 
-### FormulaCell
+A `FormulaCell` is a derived value that recomputes when its dependencies change, like a spreadsheet formula.
+Keep the derivation pure.
+Treat subscription management and update scheduling as actions.
 
-A derived reactive value that recomputes automatically when its dependencies change. Like a spreadsheet formula. Pure calculation, triggered reactively.
+### Functional architecture
 
-### Functional architecture layers
+Keep domain rules independent of I/O.
+Let entry points and orchestration coordinate actions around calculations.
 
+```mermaid
+flowchart TD
+    Entry[Entry points: handlers and scheduled jobs] --> Service[Service layer: orchestration]
+    Service --> Domain[Domain layer: pure rules and transformations]
+    Domain --> Data[Data layer: definitions and immutable values]
+    Service --> Effects[Actions: external reads and writes]
 ```
-[Actions]          ← entry points: HTTP handlers, event handlers, cron jobs
-      ↓
-[Service layer]    ← orchestrates calculations, calls actions at edges
-      ↓
-[Domain layer]     ← pure calculations: rules, transformations, validations
-      ↓
-[Data layer]       ← data definitions, schemas, immutable structures
-```
 
-The key insight: **actions wrap calculations**. The farther you push actions toward the edges of the system, the more of your system is testable, reusable calculation.
+Actions wrap calculations.
+This boundary lets domain rules run without external services and keeps effects visible.
 
----
+## Decision Checklist
 
-## Applying the Principles: a Decision Checklist
+Use this checklist when writing or reviewing code:
 
-When writing a new function or reviewing existing code, work through these questions:
-
-1. **Classify it.** Is this function an action, a calculation, or data? Can you tell at a glance?
-
-2. **Extract calculations.** Is there pure logic mixed into an action? Extract it into a separate function with explicit inputs and outputs.
-
-3. **Minimize implicit I/O.** Does the function read global state or mutate shared state? Can any of those be converted to explicit parameters or return values?
-
-4. **Copy-on-write.** Does the function mutate any data structure it receives? Convert to copy-on-write if the caller expects the original to remain unchanged.
-
-5. **First-class abstraction.** Is there duplicated structure that differs only by a value or a behavior? Apply "explicit argument" or "replace body with callback" refactoring.
-
-6. **Right level of abstraction.** Does the function mix different levels (domain + primitives)? Split into layers.
-
-7. **Timeline safety.** If there is concurrency, does this action share mutable state with other timelines? Apply a queue, barrier, or once primitive as needed.
-
----
+1. **Classify the code.** Identify actions, calculations, and data.
+2. **Extract calculations.** Separate pure rules from external reads and writes.
+3. **Expose dependencies.** Replace hidden changing inputs with parameters where practical.
+4. **Preserve caller data.** Use copy-on-write when callers require unchanged inputs.
+5. **Share real structure.** Parameterize repeated values or behavior without merging different contracts.
+6. **Check abstraction levels.** Separate domain rules from distracting low-level operations.
+7. **Check timelines.** Identify shared resources and enforce required ordering.
+8. **Check reactive effects.** Keep subscriptions and execution order understandable.
 
 ## Code Smell Reference
 
-| Smell | Diagnosis | Fix |
-|-------|-----------|-----|
-| Function name contains a value (e.g. `setPriceByName`, `setQtyByName`) | Implicit argument in name | Make value an explicit argument |
-| Function reads global/closure state | Implicit input | Pass as parameter |
-| Function mutates argument or global | Implicit output | Return new value; copy-on-write |
-| Action contains business logic | Mixed action and calculation | Extract calculation |
-| Identical loops differing only in body | Duplicated structure | Extract loop; pass body as function |
-| Chain of 5+ transformations is unreadable | Unnamed intermediate steps | Name each step |
-| Race condition on shared state | Timeline sharing mutable resource | Queue or eliminate sharing |
-
----
-
-## Key Principles Summary
-
-- **Prefer data > calculations > actions.** Data is easiest to test, reason about, and serialize. Push actions to the edges.
-- **Explicit is better than implicit.** Every hidden input or output is coupling that limits reuse and testability.
-- **Functions are values.** Abstractions built from higher-order functions are more composable than code duplication.
-- **Immutability simplifies time.** When data never changes in place, you can reason about a snapshot without worrying about concurrent mutation.
-- **Layers clarify dependency.** A clear call-graph hierarchy tells you where to put new code, what to test first, and where changes are safe.
-- **Timelines explain concurrency bugs.** Drawing the timeline diagram of an async system makes race conditions visible before they become production incidents.
+| Symptom | Possible cause | Response |
+|---------|----------------|----------|
+| Similar functions differ only by a value in their names | Hidden parameter | Pass the value explicitly |
+| Function reads changing global or captured state | Implicit input | Pass a snapshot as an argument |
+| Function mutates an argument or global | Implicit output | Return an updated value when callers need isolation |
+| Action mixes I/O with business rules | Mixed responsibilities | Extract the calculation |
+| Repeated loops differ only in behavior | Duplicated structure | Reuse a collection operation or pass a callback |
+| Transformation chain obscures intent | Unnamed intermediate steps | Name results or callbacks |
+| Concurrent actions race on shared state | Missing ownership or ordering | Remove sharing or coordinate access |

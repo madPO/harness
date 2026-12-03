@@ -2,7 +2,7 @@
 
 Source: https://github.com/cloudevents/spec/blob/main/cloudevents/extensions/README.md
 
-Extension attributes are OPTIONAL. Support for any extension is OPTIONAL per the spec. Names must be lowercase alphanumeric, max 20 chars, no hyphens.
+Extension attributes are OPTIONAL. Support for any extension is OPTIONAL per the spec. Names must use lowercase alphanumeric characters, contain no hyphens, and have at most 20 characters.
 
 ---
 
@@ -18,9 +18,9 @@ Carries W3C Trace Context.
 | `tracestate`  | String | W3C tracestate header value |
 
 Rules:
-- Set on the producer at event creation.
-- MUST NOT be modified once set.
-- Consumer extracts and restores span context.
+- Set the attributes on the producer at event creation.
+- MUST NOT modify them once set.
+- Extract and restore span context on the consumer.
 
 ---
 
@@ -57,7 +57,7 @@ Use: explicit ordering when the broker doesn't guarantee it, or for consumers th
 |-----------|------|-------------|
 | `dataref` | URI  | Reference to external storage where the event payload lives |
 
-Use: when `data` would be too large to embed inline (large binaries, documents, etc.). Consumer fetches from the URI. May require out-of-band authorization.
+Use when `data` would be too large to embed inline (large binaries, documents, etc.). The consumer fetches the payload from the URI. This may require out-of-band authorization.
 
 Example: `"dataref": "https://storage.myco.io/events/payloads/abc123"`
 
@@ -120,11 +120,11 @@ Correlates events to business processes.
 
 ## Custom Extensions
 
-You can define your own. Rules:
-- Name: lowercase alphanumeric only, max 20 chars
-- Value: any CloudEvents type (String, URI, Timestamp, Integer, Boolean, Binary)
-- Document them alongside your event schema
-- Do NOT prefix with `ce-` (that's reserved for HTTP header transport encoding)
+You can define your own extensions. Follow these rules:
+- Use lowercase alphanumeric names with at most 20 characters.
+- Use any CloudEvents type for values (String, URI, Timestamp, Integer, Boolean, Binary).
+- Document extensions alongside your event schema.
+- Do NOT prefix names with `ce-` (that's reserved for HTTP header transport encoding).
 
 ```go
 // Go

@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: "Generate well-structured git commit messages following Conventional Commits specification. Use when the user asks to write a commit message, format a commit, describe changes as a commit, or generate a git commit. Always appends Assisted-by: AI-agent footer trailer. Supports types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert."
+description: "Generate well-structured git commit messages following the Conventional Commits specification. Use when users request commit messages, formatting, change descriptions as commits, or git commits. Always append the Assisted-by: AI-agent footer trailer. Supported types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert."
 metadata:
   author: madPO <social@madpo.me>
   version: '1.0'
@@ -31,13 +31,13 @@ Assisted-by: AI-agent
 
 ### Rules
 
-- **Header line**: max 72 characters
-- **Type**: lowercase, one of the allowed types below
-- **Scope**: optional, lowercase, noun in parentheses — describes the affected module/package/area (e.g. `auth`, `api`, `db`, `ci`)
-- **Summary**: imperative mood, lowercase, no period at the end ("add feature" not "added feature" or "adds feature"). Compact size 2 or 3 bullets.
-- **Body**: optional, wrapped at 72 chars, **maximum 3 lines**. Only state the main points — explain *what* and *why* (not *how*); separated from header by a blank line
-- **Footers**: key-value trailers separated from body by a blank line; `BREAKING CHANGE:` must be included for breaking changes
-- **`Assisted-by: AI-agent`**: ALWAYS the last line of the commit message, no exceptions
+- **Header line**: Use at most 72 characters.
+- **Type**: Use lowercase and choose one of the allowed types below.
+- **Scope**: Optionally, use a lowercase noun in parentheses for the affected module/package/area (e.g. `auth`, `api`, `db`, `ci`).
+- **Summary**: Use imperative mood and lowercase. Do not end with a period ("add feature" not "added feature" or "adds feature"). Compact size 2 or 3 bullets.
+- **Body**: Optionally, use a **maximum of 3 lines**, wrapped at 72 characters. State only the main points. Explain *what* and *why*, not *how*. Separate the body from the header with a blank line.
+- **Footers**: Separate key-value trailers from the body with a blank line. Include `BREAKING CHANGE:` for breaking changes.
+- **`Assisted-by: AI-agent`**: ALWAYS use it as the last line of the commit message, no exceptions.
 
 ### Allowed Types
 
@@ -57,7 +57,7 @@ Assisted-by: AI-agent
 
 ### Breaking Changes
 
-If the change is breaking, add `!` after type/scope and include a `BREAKING CHANGE:` footer:
+If the change is breaking, add `!` after type/scope. Include a `BREAKING CHANGE:` footer:
 
 ```
 feat(api)!: remove deprecated /v1/users endpoint
@@ -68,17 +68,17 @@ Assisted-by: AI-agent
 
 ## Instructions
 
-1. **Analyze the input**: Read the diff, change description, or user's explanation to understand what changed and why.
+1. **Analyze the input**: Read the diff, change description, or user's explanation. Identify what changed and why.
 
-2. **Choose the type**: Pick the single most appropriate type from the table above. When in doubt between `feat` and `refactor`, ask yourself: does this add user-visible behavior? If yes → `feat`.
+2. **Choose the type**: Pick the single most appropriate type from the table above. When choosing between `feat` and `refactor`, ask whether the change adds user-visible behavior. If yes, choose `feat`.
 
-3. **Determine the scope** (optional but recommended): Identify the primary area affected. Use the module name, package name, or a short noun. Skip scope only if the change is truly global or cross-cutting.
+3. **Determine the scope** (optional but recommended): Identify the primary affected area. Use the module name, package name, or a short noun. Skip scope only if the change is truly global or cross-cutting.
 
-4. **Write the summary**: One line, imperative mood, lowercase, no trailing period. Be specific — avoid vague summaries like "update stuff" or "fix bug".
+4. **Write the summary**: Use one line, imperative mood, lowercase, and no trailing period. Be specific. Avoid vague summaries like "update stuff" or "fix bug".
 
-5. **Write the body** (if the change is non-trivial): **Maximum 3 lines.** Only write the main points — the core motivation or the key decisions. Do not repeat what the diff already shows. If you cannot summarize in 3 lines, you are being too detailed.
+5. **Write the body** if the change is non-trivial: Use **maximum 3 lines**. Write only the main points: the core motivation or key decisions. Do not repeat what the diff already shows. If you cannot summarize in 3 lines, you are being too detailed.
 
-6. **Add footers**: Include any relevant trailers such as `Fixes #123`, `Closes #456`, `Co-authored-by:`, `BREAKING CHANGE:`, etc. Always add `Assisted-by: AI-agent` as the final line.
+6. **Add footers**: Include relevant trailers such as `Fixes #123`, `Closes #456`, `Co-authored-by:`, and `BREAKING CHANGE:`. Always add `Assisted-by: AI-agent` as the final line.
 
 7. **Output the commit message** in a fenced code block for easy copying:
 

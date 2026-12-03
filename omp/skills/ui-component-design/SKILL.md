@@ -1,6 +1,6 @@
 ---
 name: ui-component-design
-description: Use when designing, reviewing, or building UI components. Provides design system-agnostic principles for color, typography, spacing, motion, interactive states, iconography, and UX writing — distilled from Adobe Spectrum and industry best practices. Includes guidance for finding and applying Heroicons at the correct size and variant. Load when asked to design a component, create a UI, review a design, write UI copy, choose icons, or apply a design system.
+description: Use when designing, reviewing, or building UI components. Covers design system-agnostic principles for color, typography, spacing, motion, interactive states, iconography, and UX writing. Draws on Adobe Spectrum and industry best practices. Explains how to find and apply Heroicons at the correct size and variant. Load when asked to design a component, create a UI, review a design, write UI copy, choose icons, or apply a design system.
 metadata:
   author: madPO <social@madpo.me>
   version: '1.1'
@@ -21,7 +21,7 @@ Load this skill when:
 - Writing UI copy: labels, error messages, tooltips, onboarding text
 - Adapting design system principles to any framework or token system
 
-This skill is **design system-agnostic**. All principles apply universally. Adobe Spectrum values are provided as concrete reference defaults — adapt them to the active design system's tokens when available.
+This skill is **design system-agnostic**. All principles apply universally. Adobe Spectrum values provide concrete reference defaults. Adapt them to the active design system's tokens when available.
 
 ---
 
@@ -73,8 +73,8 @@ When a design system token doesn't exist: use the Spectrum defaults from the ref
 Every component must meet these non-negotiable requirements:
 
 - **Color contrast**: text on background ≥ 4.5:1 (normal text), ≥ 3:1 (large text / UI components)
-- **Actual pairs, not token names**: test each resolved foreground/background pair in every theme, including selected states, muted icons, borders needed to identify controls, and text on action fills
-- **Action colors need separate roles**: do not reuse one action token for action backgrounds, colored text, and on-action content unless every pairing passes; define separate semantic roles when needed
+- **Actual pairs, not token names**: test each resolved foreground/background pair in every theme. Include selected states, muted icons, borders needed to identify controls, and text on action fills.
+- **Action colors need separate roles**: reuse one action token for action backgrounds, colored text, and on-action content only if every pairing passes. Define separate semantic roles when needed.
 - **Never use color alone** to communicate meaning — always pair with text, icon, or pattern
 - **Keyboard navigability**: all interactive elements must be reachable and operable via keyboard
 - **Focus ring**: always visible on keyboard focus — minimum 2 px ring, high contrast
@@ -110,7 +110,7 @@ Design components for two scales simultaneously:
 | Min touch target | — | 48 × 48 px |
 | Scale multiplier | 1× | 1.25× |
 
-Components on mobile are 25% larger than their desktop counterparts. Never manually adjust individual values — scale them consistently using the design system's scale tokens.
+Components on mobile are 25% larger than their desktop counterparts. Never manually adjust individual values. Scale them consistently using the design system's scale tokens.
 
 ### 5. App Framing and Theme Verification
 
@@ -124,9 +124,9 @@ Establish large surfaces before component color. Use the active system's semanti
 | Input | Editable or compact interactive surfaces | General app framing |
 
 - Create hierarchy through these large surface layers first. Borders are secondary cues, not the primary layout system.
-- Apply only the system's subtle-border token to structural edges. If a border is necessary to identify a control, it still must meet the applicable 3:1 non-text contrast threshold.
-- Keep light, dark, and darkest palettes role-equivalent. Change semantic token values per mode; never carry a light-mode literal into a dark mode by default.
-- Theme switching requires semantic-token bindings. For simultaneous side-by-side theme studies, use a clearly namespaced preview palette per board rather than activating competing global mode sets.
+- Apply only the system's subtle-border token to structural edges. A border necessary to identify a control must still meet the applicable 3:1 non-text contrast threshold.
+- Keep light, dark, and darkest palettes role-equivalent. Change semantic token values per mode. Never carry a light-mode literal into a dark mode by default.
+- Theme switching requires semantic-token bindings. For simultaneous side-by-side theme studies, use a clearly namespaced preview palette per board. Do not activate competing global mode sets.
 
 ---
 
@@ -218,13 +218,13 @@ Icon in selected/active UI  → solid  (24 px)
 
 ### Usage Rules
 
-1. **Match icon size to context density** — use micro in dense UIs, outline for standalone or navigational icons
-2. **Pair icons with labels** when the meaning may be ambiguous — never rely on icon alone for critical actions
-3. **Align icon optical center** with text baseline, not the bounding box center
-4. **One meaning per icon** — do not reuse the same icon for two different concepts in the same product
-5. **Use `aria-hidden="true"`** when the icon is decorative (label exists) — use `aria-label` when icon is the only label
-6. **Do not change stroke width** — each variant's stroke is part of its designed weight; scaling breaks this
-7. **Respect the fill semantics**: outline = neutral/inactive, solid = filled/active/selected
+1. **Match icon size to context density.** Use micro in dense UIs and outline for standalone or navigational icons.
+2. **Pair icons with labels** when the meaning may be ambiguous. Never rely on an icon alone for critical actions.
+3. **Align the icon optical center** with the text baseline, not the bounding box center.
+4. **Use one meaning per icon.** Do not reuse the same icon for two different concepts in the same product.
+5. **Use `aria-hidden="true"`** when the icon is decorative and a label exists. Use `aria-label` when the icon is the only label.
+6. **Do not change stroke width.** Each variant's stroke is part of its designed weight; scaling breaks this.
+7. **Respect the fill semantics:** outline = neutral/inactive, solid = filled/active/selected.
 
 ### Finding Icons
 
@@ -274,8 +274,8 @@ When choosing an icon:
 | Collapse all | `arrows-pointing-in` |
 | Expand all | `arrows-pointing-out` |
 
-3. If no exact match: choose the closest metaphor — prefer conceptual clarity over literal accuracy
-4. Browse the full icon list at [heroicons.com](https://heroicons.com) when needed
+3. If no exact match exists, choose the closest metaphor. Prefer conceptual clarity over literal accuracy.
+4. Browse the full icon list at [heroicons.com](https://heroicons.com) when needed.
 
 ---
 
