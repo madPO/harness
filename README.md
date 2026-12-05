@@ -7,7 +7,7 @@ Personal extensions, skills, and configuration for [Oh My Pi](https://github.com
 | Path | Contents |
 | --- | --- |
 | `omp/extensions/` | English reviewer extension. |
-| `omp/skills/` | Code review, CloudEvents, engineering reflection, EventStorming, functional thinking, Git commits, and UI design skills. |
+| `omp/skills/` | Code review, CloudEvents, engineering reflection, EventStorming, functional thinking, Git commits, SBI specifications, project grilling, architecture design, task decomposition, and UI design skills. |
 | `omp/commands/` | User-invoked engineering reflection commands. |
 | `omp/agent/` | Specialist task agents, model/tool settings, skill routing, personality, LSP, and MCP configuration. |
 | `nono/profiles/madpo.json` | Sandbox profile for Go, JavaScript, Rust, .NET, and browser tooling. |
@@ -36,7 +36,7 @@ agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
 mkdir -p "$agent_dir/skills" "$agent_dir/agents" "$agent_dir/commands"
 ln -s "$PWD/omp/agent/RULES.md" "$agent_dir/RULES.md"
 ln -s "$PWD/omp/agent/PERSONALITY.md" "$agent_dir/PERSONALITY.md"
-for skill in code-review cloudevents engineering-reflection event-storming functional-thinking git-commit ui-component-design; do
+for skill in code-review cloudevents engineering-reflection event-storming functional-thinking git-commit describe-feature grill make-architect decompose-task ui-component-design; do
   ln -s "$PWD/omp/skills/$skill" "$agent_dir/skills/$skill"
 done
 for agent in "$PWD"/omp/agent/agents/*.md; do
@@ -51,6 +51,40 @@ omp plugin link .
 These links do not overwrite existing files. Merge existing rules, personality instructions, or agent definitions as needed. For named profiles or XDG layouts, set `agent_dir` to the active agent directory. Root plugin linking does **not** discover the nested skills, agents, or commands, so keep the explicit links.
 
 Restart Oh My Pi after installation. The reflection commands are `/task-start`, `/daily-review`, `/weekly-review`, and `/experiment`. Resolve any command-name collisions before use.
+
+### SBI specifications
+
+Ask OMP to use `describe-feature` to turn a change description into an agreed Situation–Behavior–Impact specification.
+The skill supports multiple use cases, scenarios, and impacts.
+It resolves questions and requests approval before saving `./specs/<feature-name>/specs.md`.
+It does not start project investigation, planning, or implementation.
+
+The [skill instructions](omp/skills/describe-feature/SKILL.md) include a [bundled template](omp/skills/describe-feature/templates/spec-template.md).
+
+### Project grilling
+
+Ask OMP to use `grill` with a problem description, question, or optional reference to a specification.
+The [skill](omp/skills/grill/SKILL.md) investigates relevant code before asking about consequential choices.
+It presents viable alternatives and evidence-backed recommendations without deciding for the user.
+It works independently of the feature workflow and keeps findings in the conversation.
+It does not create or edit specifications, save findings, or automatically start planning or implementation.
+
+### Implementation architecture
+
+Ask OMP to use `make-architect` with the task you want to implement.
+The [skill](omp/skills/make-architect/SKILL.md) proposes architecture grounded in existing project code and conventions.
+It researches missing capabilities only when necessary and explains meaningful alternatives and tradeoffs.
+It does not require a specification or grilling, implement code, or automatically decompose the design into tasks.
+The plan stays in the conversation unless you request a saved document.
+
+### Implementation planning
+
+Ask OMP to use `decompose-task` with an architectural plan from your prompt, conversation, or referenced documents.
+The [skill](omp/skills/decompose-task/SKILL.md) creates task contracts, dependencies, file ownership, and explicit parallel groups.
+It preserves architectural decisions and identifies integration and verification work.
+It does not start implementation or save a document unless requested.
+
+
 ### Upgrade an existing agent installation
 
 The catalog now contains 29 roles. Existing installation loops only add links; they do not remove retired definitions.

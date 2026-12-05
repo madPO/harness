@@ -15,6 +15,10 @@ Keep this routing policy active throughout the session. Load full skills on dema
 | `code-review` | Reviewing code, a diff, PR, or changes; re-reviewing fixes; selecting and coordinating code-review lanes. | `skill://code-review` |
 | `ui-component-design` | Designing, implementing, or reviewing UI components, layouts, design tokens, colors, typography, spacing, motion, interaction states, accessibility, icons, or UI copy. Applies to design-tool work as well as code. | `skill://ui-component-design` |
 | `git-commit` | Writing, generating, reviewing, or improving a commit message, or carrying out an explicitly requested commit. | `skill://git-commit` |
+| `describe-feature` | Creating or revising an SBI feature specification at the user's request; clarifying requirements before project investigation or planning. | `skill://describe-feature` |
+| `grill` | Grilling a problem, idea, or decision at the user's request through evidence-led investigation and focused questions; specifications are optional context. | `skill://grill` |
+| `make-architect` | Proposing implementation architecture at the user's request, grounded in existing project code and conventions. | `skill://make-architect` |
+| `decompose-task` | Turning supplied architecture into implementation task contracts, explicit dependencies, ownership, and parallel execution groups at the user's request. | `skill://decompose-task` |
 
 ## Loading and combining skills
 
