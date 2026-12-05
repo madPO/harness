@@ -51,10 +51,45 @@ omp plugin link .
 These links do not overwrite existing files. Merge existing rules, personality instructions, or agent definitions as needed. For named profiles or XDG layouts, set `agent_dir` to the active agent directory. Root plugin linking does **not** discover the nested skills, agents, or commands, so keep the explicit links.
 
 Restart Oh My Pi after installation. The reflection commands are `/task-start`, `/daily-review`, `/weekly-review`, and `/experiment`. Resolve any command-name collisions before use.
+### Upgrade an existing agent installation
+
+The catalog now contains 29 roles. Existing installation loops only add links; they do not remove retired definitions.
+Old installed definitions can remain discoverable even after their repository files disappear.
+
+1. Set `agent_dir` to the active agent directory and run from this repository's root.
+2. Inspect and back up existing installed definitions, including customized files.
+3. Remove only retired symlinks whose targets exactly match this checkout:
+
+   ```sh
+   retired_agents='executor sisyphus-lite team-executor build-fixer code-simplifier
+   explore-harness dependency-expert prometheus-strict-metis prometheus-strict-momus
+   prometheus-strict-oracle quality-strategist scholastic reviewer review-integrator
+   code-reviewer quality-reviewer style-reviewer api-reviewer security-reviewer
+   performance-reviewer deep-reviewer'
+   for name in $retired_agents; do
+     installed="$agent_dir/agents/$name.md"
+     expected="$PWD/omp/agent/agents/$name.md"
+     if [ -L "$installed" ] && [ "$(readlink "$installed")" = "$expected" ]; then
+       unlink "$installed"
+     elif [ -e "$installed" ] || [ -L "$installed" ]; then
+       printf 'Inspect manually; left unchanged: %s\n' "$installed"
+     fi
+   done
+   ```
+
+4. Reconcile other symlinks and regular files manually. Never delete customized or unrelated files based on names alone.
+5. Replace obsolete active routes with the retained roles described below, then rerun the installation steps.
+6. Reconcile and refresh the copied `/deep-review` command directory separately. Restart OMP to reload the installed catalog.
+
+The cleanup handles dangling links from this checkout but leaves relative links and links to other checkouts unchanged.
+No cleanup occurs automatically when this repository changes.
+
 
 ### Deep review
 
-`/deep-review` reviews local Git changes through specialist task agents. Git must be available on `PATH`.
+`/deep-review` is the primary and sole code-review orchestration, including ordinary review requests and re-reviews.
+The code-review skill maps intent to this command and consumes its generated jobs, manifests, and protocols.
+Git must be available on `PATH`.
 The command runs Git through OMP's injected `api.exec`, using argument arrays.
 Repository discovery starts from the active session's working directory. It never falls back to this toolkit's repository.
 
@@ -69,7 +104,7 @@ Install a self-contained copy, including in devcontainers:
    cp -R omp/agent/commands/deep-review "$agent_dir/commands/"
    ```
 
-4. Install the `deep-reviewer` and `deep-review-*` task agents too. The task-agent installation loop above includes those definitions.
+4. Install all nine `deep-review-*` task agents. The task-agent installation loop above includes those definitions.
 5. Restart the OMP session.
 
 The command needs no build or dependency installation. In a devcontainer, ensure both the copied command and task agents are accessible. Plugin linking alone does not install them.
@@ -86,6 +121,20 @@ The command needs no build or dependency installation. In a devcontainer, ensure
 
 Mode selection persists in `.omp/deep-review-settings.json` within the reviewed repository.
 In `auto`, security runs only when explicitly requested.
+In `quick`, security also runs only when explicitly requested.
+Classifier recommendations do not authorize security review.
+The selected mode governs orchestration and coordinator synthesis.
+The coordinator reports Conventional Comments, actual coverage, and unresolved limitations.
+Committed reviews inspect recorded revisions; uncommitted reviews disclose live working-tree and index limitations.
+Workers inspect tests but never run them. Assign requested executable proof separately to `verifier`.
+
+Ordinary requests require a supported runtime interface to invoke the command.
+An existing generated plan takes precedence and needs no re-invocation.
+If invocation or required agents are unavailable, the skill reports the exact command and missing prerequisites.
+It does not invent a manual substitute review.
+`pr` takes a Git base reference, not a PR number or URL.
+Uncommitted review includes staged, unstaged, and untracked changes; staged-only review is not supported.
+
 
 ### Private engineering reflection
 
@@ -98,6 +147,27 @@ The commands preview notes and request approval before writing by default. They 
 The definitions in `omp/agent/agents/` must be installed in the active agent directory. Load or merge the relevant `modelRoles` from `omp/agent/config.yml`. Agent prompts and tool allowlists do not replace an operating-system sandbox.
 
 The [routing policy](omp/agent/RULES.md) describes agent selection, implementation handoffs, and review workflows. The [personality](omp/agent/PERSONALITY.md) applies to the main agent, not task subagents.
+The catalog retains 29 roles:
+
+| Group | Roles |
+| --- | --- |
+| Execution and evidence | `coder`, `explore`, `researcher`, `debugger`, `designer`, `test-engineer`, `qa-tester`, `verifier` |
+| Delivery and coordination | `writer`, `git-master`, `vision`, `team-orchestrator` |
+| Planning and independent critique | `analyst`, `architect`, `planner`, `critic` |
+| Optional domain specialists | `product-manager`, `product-analyst`, `information-architect`, `ux-researcher` |
+| Deep-review triage and quick review | `deep-review-classifier`, `deep-review-quick` |
+| Deep-review specialists | `deep-review-logic`, `deep-review-correctness`, `deep-review-tests`, `deep-review-design`, `deep-review-contracts`, `deep-review-architecture`, `deep-review-security` |
+
+All nine deep-review identities remain because the command selects these distinct perspectives by name.
+`coder` handles fixed-contract implementation, concurrent owned lanes, build repairs, and simplification.
+The main agent retains architecture and integration ownership.
+`researcher` handles evidence gathering and dependency comparisons.
+Strict planning includes independent `critic` review followed by `planner` revision.
+`planner` owns release-quality planning: risk ranking, release gates, minimum proof, and residual risks.
+`critic` may challenge readiness; evidence roles run only when assigned.
+Conceptual reasoning uses `critic` to challenge assumptions, not an automatic research-and-writing pipeline.
+Domain specialists remain optional; select them for concrete product, information, or UX questions.
+
 
 ### English reviewer
 

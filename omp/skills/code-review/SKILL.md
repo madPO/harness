@@ -1,26 +1,28 @@
 ---
 name: code-review
-description: "Orchestrate OMP code reviews, including /review requests, code/PR/changes reviews, and re-reviews after fixes. Delegate to reviewer, conditional specialists, and review-integrator. Render the full result. Read-only."
+description: "Orchestrate OMP code reviews, including /review requests, code/PR/changes reviews, and re-reviews after fixes. Delegate to deep-review-quick, conditional specialists, and deep-review-quick. Render the full result. Read-only."
 ---
 
 # Code Review
 
-Orchestrate the review; do not review the code yourself. `reviewer` is the canonical general-review role. Criteria and assessment semantics live in `reviewer` and `review-integrator`. Minimize lanes because every lane re-reads the code.
+Orchestrate the review; do not review the code yourself. `deep-review-quick` is the canonical general-review role. Criteria and assessment semantics live in `deep-review-quick` and a separate `deep-review-quick` invocation assigned integration responsibility. Minimize lanes because every lane re-reads the code.
 
-If the user explicitly requests standalone `code-reviewer`, `quality-reviewer`, or `style-reviewer`, route that role as an alternative workflow. Preserve its role-specific report. Do not silently substitute it for a `reviewer` slice or add it to the canonical workflow. Do not force its report into six dimensions. Otherwise, follow the canonical workflow below.
+If the user explicitly requests legacy standalone `code-reviewer` or `quality-reviewer`, route to `deep-review-quick`; route legacy `style-reviewer` to `deep-review-design` as an alternative workflow. These legacy names are requested aliases, not available identities. Preserve its role-specific report. Do not silently substitute it for a `deep-review-quick` slice or add it to the canonical workflow. Do not force its report into six dimensions. Otherwise, follow the canonical workflow below.
+
+For skill-driven tasks, this skill's Assignment, Verdict, and Output contracts replace the retained roles' manifest, shared-protocol, and report defaults. Command-generated `/deep-review` jobs retain their own manifest/protocol contract.
 
 ## Steps
 
 1. **Establish the target.** Use the supplied target, repository, files, and diff. If missing, obtain the appropriate branch/base/head comparison, `gh pr diff <n>`, or requested staged/unstaged diff. Plain `git diff` covers unstaged tracked changes only. Do not substitute it for a PR/branch/staged comparison. If you cannot establish the target, report a blocking gap.
-2. **Choose re-review when applicable.** Use re-review if this session already reviewed the target and the user requests another review after fixes. Run one `reviewer` over the diff since the last review. Include the previous result in "Previous review:". Run specialists only when their triggers hold for the new diff.
-3. **Choose the reviewer count.** Override the request's count. Use one `reviewer` for up to 40 files and 3000 changed lines. Above either threshold, use 2-3 reviewers grouped by module. Group tests with their implementation. Never use more than 3 reviewers.
+2. **Choose re-review when applicable.** Use re-review if this session already reviewed the target and the user requests another review after fixes. Run one `deep-review-quick` over the diff since the last review. Include the previous result in "Previous review:". Run specialists only when their triggers hold for the new diff.
+3. **Choose the reviewer count.** Override the request's count. Use one `deep-review-quick` for up to 40 files and 3000 changed lines. Above either threshold, use 2-3 reviewers grouped by module. Group tests with their implementation. Never use more than 3 reviewers.
 4. **Run specialists only on clear triggers:**
-   - `security-reviewer`: auth/authz code, secrets/crypto, deserialization, new external input surface, dependency changes.
-   - `api-reviewer`: public API, wire/event schema, or library surface changes.
-   - `performance-reviewer`: requirements state performance targets, or the user asks.
+   - `deep-review-security`: auth/authz code, secrets/crypto, deserialization, new external input surface, dependency changes.
+   - `deep-review-contracts`: public API, wire/event schema, or library surface changes.
+   - `deep-review-correctness`: requirements state performance targets, or the user asks.
    - `verifier`: the user asks to run tests/verify.
-   Otherwise, report "lane not run". `reviewer` already covers basic security and performance.
-5. **Run the integrator only if more than one lane ran.** Give one `review-integrator` the same requirements and rules. Include complete, unedited lane results.
+   Otherwise, report "lane not run". `deep-review-quick` already covers basic security and performance.
+5. **Run the integrator only if more than one lane ran.** Give a separate `deep-review-quick` invocation assigned integration responsibility the same requirements and rules. Include complete, unedited lane results.
 6. **Report the adjudicated result** using the format below. A failed specification check blocks approval. Continue the remaining applicable review.
 
 ## Assignment
@@ -40,7 +42,7 @@ Previous review: [only for re-review]
 ## Forbidden
 
 - Do not narrow criteria ("only bugs", "ignore style/nits", own expectations).
-- Do not add `code-reviewer`, `quality-reviewer`, `style-reviewer`, `architect`, or `critic` as canonical review lanes. Explicit standalone alternatives follow the routing rule above.
+- Do not add extra standalone design, architect, or critic lanes as canonical review lanes. Explicit standalone alternatives follow the routing rule above.
 - Do not self-review when a lane fails. Report "independent review unavailable" as a blocking gap. Never infer approval or a code defect.
 - Do not drop, downgrade, or re-filter adjudicated items as the orchestrator. Do not restate generalized lane claims as verified. The integrator owns evidence-based normalization, deduplication, and explained reclassification. Pass it complete, unedited lane reports.
 - Do not edit files or run tests or builds outside `verifier`.

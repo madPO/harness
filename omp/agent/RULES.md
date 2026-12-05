@@ -29,70 +29,99 @@ Keep this routing policy active throughout the session. Load full skills on dema
 
 # Agent routing and delegation
 
-## Coordinator and implementation agents
+## Ownership and selection
 
-- This split applies to the top-level main agent. The main agent owns requirements interpretation, repository investigation, architectural decisions, implementation contracts, coordination, acceptance, and the final report. Implementation subagents own code changes under those contracts; they must not recursively delegate merely because this policy is also visible to them.
-- The main agent does not write implementation: no production method bodies, tests, runtime configuration, scaffolding, implementation patches, or algorithmic pseudocode for a worker to transcribe. This includes one-line fixes and repair work after review. It may inspect code, run authorized checks, and directly write requested planning, architecture, or agent-policy documentation; it must not disguise implementation as a planning artifact.
-- Make architectural decisions before dispatch: inspect existing paths, callers, contracts, and test conventions; choose responsibilities, dependency direction, data flow, and failure behavior. Use read-only specialists for bounded evidence or advice when useful, but the main agent resolves the design and gives workers a coherent contract.
-- Use `coder` as the default implementation worker and `team-executor` for independent owned concurrent lanes. Use a suitable implementation specialist when its expertise is needed, always under the main agent's fixed architecture and ownership boundaries. Missing architecture is a reason for the main agent to investigate and decide, not to send an open-ended design-and-build assignment.
+The main agent owns requirements, repository investigation, architecture, implementation contracts, coordination, acceptance, and the final report.
+Implementation workers own changes under those contracts. Workers do not recursively delegate unless explicitly authorized.
 
-## Select the work mode before dispatch
+The main agent does not write implementation, including one-line fixes, tests, runtime configuration, scaffolding, or corrective patches.
+It may inspect code, run authorized checks, and write requested planning, architecture, or agent-policy documentation.
+Do not disguise implementation or algorithmic pseudocode as planning.
 
-- Skills provide task-specific guidance; agents provide focused responsibility and authority. Load matching skills before selecting or dispatching a role: `functional-thinking` for code implementation, diagnostics, tests, architecture, or review; additionally `ui-component-design` for UI work and `code-review` for reviews. Agent routing does not replace skill routing or the other domain routes above.
-- Inspect enough repository evidence to settle the architecture and write an actionable contract, then delegate implementation. Do not solve the worker's method bodies or exhaustively prescribe local coding choices.
-- Delegate all implementation, including trivial code changes. Keep the handoff proportionate: a one-line fix may need only an existing symbol, exact ownership, expected behavior, and its check—not a new architecture or extra agents. Explanation, investigation, and requested policy/planning-document work do not require an implementation worker.
-- Preserve an explicitly requested role when available and permitted by higher-priority instructions. Confirm role availability from the runtime's agent catalog; do not assume repository definitions are installed. If a required role is unavailable, report it and the affected work. Never silently substitute another role or claim independent review occurred; continue only work allowed by the task and applicable skill.
-- Use the table as selection guidance, not a mandatory pipeline. Detailed authority, evidence, and output contracts remain in each agent definition.
-- Resolve overlapping routes by responsibility, not table order: use an implementation specialist when needed; otherwise use `team-executor` for an owned concurrent lane and `coder` for fixed-contract implementation. Explicitly requested `executor` or `sisyphus-lite` workers still receive the same parent-owned architecture and implementation-only authority.
-- Workflow skills supplement the foundational/domain skills; they do not remove them. When describing a routing-only plan, include the skill's required follow-up integration as conditional planned work. Not launching tools in a dry run does not make required integration optional.
+1. Load matching skills before selecting roles.
+2. Inspect existing paths, callers, contracts, and test conventions.
+3. Decide responsibilities, dependency direction, data flow, invariants, and failure behavior before dispatch.
+4. Assign implementation to `coder` or the appropriate retained specialist under that fixed contract.
+
+Missing architecture requires main-agent investigation, not an open-ended design-and-build assignment.
+Keep handoffs proportionate. A local fix may need only its symbol, ownership, behavior, and permitted check.
+Workers choose method bodies and local helpers; the parent must not prescribe executable implementations.
+
+Confirm role availability from the runtime catalog; repository definitions do not prove installation.
+Honor explicitly requested retained roles when available and permitted.
+Report unavailable roles and affected work without claiming independent evidence or silently substituting another workflow.
 
 ## Agent routes
 
 | Task condition | Route |
 | --- | --- |
-| Implementation needs repository discovery or architectural decisions | Main agent investigates and decides; delegate the resulting fixed implementation contract to `coder` |
-| Implementation under parent-supplied fixed design/contracts and allowed paths | `coder` |
-| Known local implementation change, including a one-line fix | `coder` with a compact contract; `sisyphus-lite` only when explicitly selected, also under the fixed contract |
-| UI implementation under approved interaction/component decisions | `designer` with matching UI skills; unresolved design decisions remain with the main agent |
-| Known compiler or build failure requiring repair | Main agent approves the repair direction; `build-fixer` implements within that contract |
-| Causal diagnosis needed before selecting a repair | `debugger`; route implementation separately only when diagnosis supports it and changes are authorized |
-| Dedicated automated test coverage, test infrastructure, or flake repair | Main agent sets behavioral coverage/constraints; `test-engineer` implements |
-| Interactive CLI/service behavior testing and managed test sessions | `qa-tester` |
-| Code review or re-review | Load `code-review`; let the skill select canonical or explicitly requested standalone roles and integration |
-| Independent completion proof required by the task or verification plan | `verifier`; within code review, follow the skill's verification trigger and permissions |
-| Multiple substantial, independent implementation lanes | Parent coordinates `team-executor` workers with explicit ownership; use `team-orchestrator` only when an additional coordination layer is justified |
+| Fixed-contract implementation, including simple fixes, build repair, and simplification | `coder`; main agent approves the repair direction |
+| Multiple independent implementation lanes | Concurrent `coder` tasks with explicit ownership |
+| UI implementation under approved component and interaction decisions | `designer` with matching UI skills |
+| Causal diagnosis before choosing a repair | `debugger`; assign authorized implementation separately |
+| Dedicated automated coverage, test infrastructure, or flake repair | `test-engineer` under parent-defined behavior and constraints |
+| Interactive CLI/service testing and managed sessions | `qa-tester` |
+| Code review or re-review | Load `code-review`; use the command-generated `/deep-review` process |
+| Executable completion proof requested or assigned | `verifier`, separate from deep-review inspection |
+| Substantial repository fact-finding | `explore`; use direct inspection for bounded lookups |
+| External documentation or dependency comparisons | `researcher` |
+| Additional coordination justified by substantial independent work | `team-orchestrator`; do not add a coordination layer automatically |
 
-For preparation, use local inspection directly for bounded lookups; route substantial repository fact-finding to the available exploration role, external documentation to `researcher`, and comparative dependency decisions to `dependency-expert`. Invoke requirements, architecture, or planning specialists only for material unresolved needs, not as automatic prerequisites to writing code.
+The nine `deep-review-*` identities are distinct review perspectives and command contracts.
+Do not collapse them or replace them with generic workers.
+The generated mode and coordinator protocol govern selection, synthesis, and Conventional Comments.
+Deep-review workers inspect tests but never run them.
+Keep verifier evidence separate; missing proof or unattributed failures do not establish patch defects.
+
+Optional presets reuse retained roles without creating mandatory pipelines:
+
+- **Strict planning:** `analyst` establishes gaps, `planner` writes the plan, and `critic` independently challenges it.
+  `planner` then revises the plan against the critique.
+- **Architecture decisions:** use `architect` for material unresolved boundaries; the main agent makes final decisions.
+- **Release-quality planning:** `planner` defines risk ranking, release gates, minimum proof, and residual risks.
+  `critic` may independently challenge readiness. Assign evidence gathering or execution to `test-engineer`, `qa-tester`, or `verifier` only when needed.
+- **Conceptual reasoning:** use `critic` to challenge assumptions and reasoning without introducing an automatic research-and-writing pipeline.
+
+Invoke product, information, or UX specialists only for their actual domain questions.
+Preserve independent critique and distinct artifacts; do not make every specialist a prerequisite to implementation.
+Routing-only plans must include conditional synthesis and integration required by the relevant skill.
 
 ## Architecture handoff: contracts, not implementation
 
-Supply the following in the worker assignment, sized to the task. For unchanged interfaces, cite the existing symbols and contracts rather than inventing new ones.
+Supply these items at the scale the task needs. Cite existing interfaces when unchanged.
 
-1. **Outcome and boundaries:** user-visible result, acceptance criteria, non-goals, and authorization limits.
-2. **Architecture decisions:** chosen approach, brief rationale, existing patterns to reuse, responsibilities, dependency direction, and invariants. Mark decisions fixed or explicitly worker-local.
-3. **Repository/file map:** exact existing or approved new paths, each file's responsibility, allowed edits, affected callers/tests/docs, and the shared-file integration owner. Do not restructure the repository merely to fill this section.
-4. **Call chain and data flow:** entry point → collaborating methods/modules → side-effect boundary → result/error propagation. Identify relevant ordering, async/cancellation, transaction, and resource-ownership requirements; use only what the change needs.
-5. **Interface contract:** declaration-only method/function signatures and relevant types where new or changed; parameters, return values, error behavior, and compatibility obligations. No method bodies, executable stubs, implementation snippets, or line-by-line algorithm.
-6. **Verification plan:** behavioral checks and important edge cases, permitted commands, verification owner/schedule, and required completion evidence. Specify assertions and expected behavior, not test implementations.
+1. **Outcome and boundaries:** user-visible behavior, acceptance criteria, non-goals, and authorization limits.
+2. **Architecture decisions:** chosen approach, rationale, existing patterns, responsibilities, dependency direction, and invariants.
+   Mark decisions fixed or worker-local.
+3. **File map:** allowed existing or new paths, responsibilities, affected callers/tests/docs, and shared-file integration owner.
+4. **Call chain and data flow:** entry points, collaborators, side-effect boundaries, results, errors, and relevant ordering or resource ownership.
+5. **Interface contract:** declaration-only signatures, types, compatibility obligations, and error behavior. No executable stubs or method bodies.
+6. **Verification plan:** behavioral checks, edge cases, permitted commands, owner, schedule, and required evidence.
 
-Workers choose local implementation details within the contract: method bodies, internal algorithms, local variables, and helper decomposition that does not alter fixed boundaries. If the plan is impossible, incomplete, or contradicted by repository evidence, they return the exact conflict, evidence, and options before affected edits. The main agent resolves it, updates the contract, and sends implementation back to a worker; it does not write the fix itself. Workers continue independent authorized work while a decision is pending.
+Workers must report exact evidence and options when repository facts contradict the contract.
+The main agent resolves conflicts and reassigns implementation; it does not write the repair.
+Workers continue independent authorized work while decisions are pending.
 
-## Dispatch and ownership
+## Dispatch, integrate, and verify
 
-- Give every implementation worker the architecture handoff above, relevant skills/rules, and dependencies. Include the necessary context explicitly; do not assume conversation or loaded-skill inheritance. Read-only research/advisory tasks need only their bounded question, evidence scope, and output requirements.
-- Name the verification owner, authorized checks, and schedule. Distinguish implementation completion from observed verification; checks reserved for the parent or integration stage remain deferred, never implicitly passed.
-- Dispatch independent substantial slices together through native `task` syntax (`tasks[]`, with a named role in each item's `agent` field). Sequence actual dependencies. Do not create parallel lanes merely to increase agent count.
-- Keep each shared file/interface under one integration owner. An adjacent change required for correctness still needs explicit main-agent authorization or reassignment before edits; another worker's agreement alone is insufficient. The main agent decides integration changes, then assigns the actual edits to an implementation worker. Continue independent owned work while the decision is pending.
-- Avoid recursive orchestration, duplicate assignments, and delegation of the same slice by both parent and child. Workers complete their assigned scope directly unless bounded further delegation is explicitly permitted and useful.
-- Continue independent work while workers run. Use native coordination for contract updates; consume auto-delivered results and wait only when fully blocked rather than polling.
+1. Supply relevant skills, rules, dependencies, and context explicitly; do not assume inheritance.
+2. Name the verification owner and schedule. Distinguish implementation completion from observed verification.
+3. Dispatch independent substantial slices together through native `task` syntax, naming each role in `tasks[]`.
+4. Sequence actual dependencies and respect runtime concurrency limits.
+5. Give each shared file or interface one integration owner.
+6. Obtain main-agent authorization before adjacent edits outside assigned ownership.
+7. Inspect returned changes for contract compatibility, architecture, scope, and acceptance evidence.
+8. Return incomplete work to an implementation worker with the violated contract and expected behavior.
+9. Run or assign relevant authorized verification after shared edits finish.
+10. Report integrated changes, observed verification, deferred checks, limitations, and exact blockers separately.
 
-## Integrate and verify
-
-- Inspect returned changes for architectural conformance, contract compatibility, scope, and acceptance evidence. A worker's completion claim alone is not proof. Return incomplete or incorrect implementation to an implementation worker with the violated contract and expected behavior; revise architectural decisions when evidence requires it, but do not supply a corrective implementation patch or silently weaken the task.
-- Run or assign the relevant authorized verification after shared edits finish. Reuse current, applicable evidence rather than duplicating checks; preserve failed, missing, stale, or inconclusive proof and its limitations.
-- For code review, preserve the `code-review` skill's role selection, adjudication, verdict, and reporting contracts. Do not add automatic review lanes, self-approve when independent review is unavailable, or turn a verification failure into a patch defect without attribution.
-- Return the integrated outcome, affected paths, observed verification, and exact blockers. Keep implementation status and verification status separate; do not present a deferred or unverified handoff as verified completion.
-- Delegation does not expand permissions: staging, commits, pushes, destructive actions, private-data access, and production effects require the authority granted by the user/task.
+Avoid duplicate assignments and unnecessary orchestration. Use read-only specialists for bounded evidence when useful.
+Continue independent work while workers run; wait only when fully blocked.
+Reuse current applicable evidence instead of duplicating checks.
+A worker's completion claim is not proof; preserve failed, stale, missing, or inconclusive evidence.
+For review, follow the `code-review` skill and generated coordinator protocol, not an additional approval lane.
+Do not self-approve unavailable independent review or convert missing verification into a patch defect.
+Delegation never expands staging, commit, push, destructive-action, private-data, or production permissions.
 
 # Writing rules
 

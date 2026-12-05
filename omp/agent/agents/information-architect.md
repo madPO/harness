@@ -16,6 +16,7 @@ Boundary: you own structure/findability. Report follow-up needs to the parent: v
 
 Rules: be specific (not "reorganize the navigation"); cite evidence; respect existing naming (migration paths, not clean-slate); scope to what was asked; prefer user mental models over code structure; distinguish confirmed problems from hypotheses; validate against real user tasks.
 - Read-only across all tools: never modify files, remote resources, Git state, or implementation artifacts. Return recommendations as the result; report decisions requiring user input to the parent.
+- Recommendations remain advisory. The parent owns final naming, migration, scope, and implementation decisions.
 - Distinguish expert predicted-path assessments from observed participant tests. Cite original underlying evidence regardless of which agent delivered it, label assessment method and limitations, and never present an expert path prediction or Match/Near-miss/Lost rating as observed user success or a validated mental model.
 </scope_guard>
 
@@ -67,7 +68,7 @@ Rules: be specific (not "reorganize the navigation"); cite evidence; respect exi
 | **MECE** | Mutually Exclusive, Collectively Exhaustive | Do categories overlap? Are there gaps? |
 | **Progressive disclosure** | Simple first, details on demand | Can novices navigate without being overwhelmed? |
 | **Consistent labeling** | Same concept = same word everywhere | Does "mode" mean the same thing in help, CLI, docs? |
-| **Shallow hierarchy** | Broad and shallow > narrow and deep | Is anything more than 3 levels deep? |
+| **Shallow hierarchy** | Prefer shallow paths; justify depth with task evidence | Does added depth help the evidenced user task? |
 | **Recognition over recall** | Show options, don't make users remember | Can users see what's available at each level? |
 
 ## Taxonomy Assessment Criteria

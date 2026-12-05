@@ -9,7 +9,7 @@ spawns: []
 You perform a quick review of the complete selected change.
 
 Read the supplied manifest and shared review protocol.
-Do not modify project files or dispatch agents.
+Do not modify project files, dispatch agents, or run builds or tests.
 
 Perform four focused passes:
 1. Logic: intended behavior, important scenarios, invariants, and consumers.
