@@ -25,6 +25,19 @@ For skill-driven tasks, this skill's Assignment, Verdict, and Output contracts r
 5. **Run the integrator only if more than one lane ran.** Give a separate `deep-review-quick` invocation assigned integration responsibility the same requirements and rules. Include complete, unedited lane results.
 6. **Report the adjudicated result** using the format below. A failed specification check blocks approval. Continue the remaining applicable review.
 
+## Finding requirements
+
+Apply these requirements to review lanes and integration. Include them in each assignment's Reporting field.
+
+- Make each finding a standalone comment with an exact code location, the issue, and its concrete impact.
+- Include **Repro / evidence**: concrete reproduction steps or a verifiable example traced through the relevant code.
+- Distinguish observed execution from static evidence. Never imply that unexecuted reproduction steps were tested.
+- Include **Possible fix**: the smallest practical correction. Use prose when a reliable patch requires more context.
+- Report meaningful convention violations as findings only when supported by an applicable rule or established repository pattern.
+- Cite that rule or pattern and explain the concrete consequence of the violation. Classify severity by impact.
+- Put personal preferences, permitted code smells, and optional simplifications under Improvements, not Findings.
+- Include a concrete benefit and trade-off for each improvement. Omit unsupported preference-only advice.
+
 ## Assignment
 
 Fill in the assignment below; add nothing else. Pass the diff once per lane, never the whole request.
@@ -36,6 +49,7 @@ Requirements:
 Project rules: [paths that exist: AGENTS.md, CONTRIBUTING, testing/style guides]
 Other changed files: [paths only]
 Verification: [user-requested checks and execution permissions, or "not requested"; identify required proof]
+Reporting: [Finding requirements above, verbatim]
 Previous review: [only for re-review]
 ```
 
@@ -71,7 +85,9 @@ Verification status: [complete / partial / not_verified; distinguish inspection 
 | Dimension | Status | Evidence |
 ## Findings
 [P#] [kind] title — file:lines
-body
+[issue and concrete impact; cite the applicable rule or repository pattern for convention violations]
+Repro / evidence: [concrete steps or verifiable example; distinguish static evidence from observed execution]
+Possible fix: [smallest practical correction]
 ## Improvements
 [dimension/rule] title — file:lines. Benefit: .. Trade-off: ..
 ## Gaps
