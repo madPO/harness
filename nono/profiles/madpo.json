@@ -52,7 +52,8 @@
       "/tmp",
       "/var/tmp",
 
-      "/base"
+      "/base",
+      "$HOME/.bb"
     ],
     "read": [
       "/etc",
@@ -116,7 +117,8 @@
       5173,
       8000,
       8080,
-      8765
+      8765,
+      38886
     ],
     "no_proxy": [
       "localhost",

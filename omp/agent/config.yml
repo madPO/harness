@@ -69,3 +69,7 @@ browser:
 
 memory:
   backend: local
+
+mcp:
+  acpServers:
+    - penpot
