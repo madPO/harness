@@ -12,13 +12,13 @@ Requires BB 0.51.0 or later and Plugin SDK 0.6.216 or later.
 From the repository root:
 
 ```sh
-cd bb-plugin-translate
+cd bb/bb-plugin-translate
 npm install --ignore-scripts
 npm run typecheck
 npm test
 npm run build
-cd ..
-bb plugin install ./bb-plugin-translate
+cd ../..
+bb plugin install ./bb/bb-plugin-translate
 ```
 
 After source changes, rebuild and run `bb plugin reload translate`.

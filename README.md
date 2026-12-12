@@ -1,11 +1,12 @@
 # Personal AI agent toolkit
 
-Personal extensions, skills, and configuration for [Oh My Pi](https://github.com/can1357/oh-my-pi), a [nono](https://nono.sh/docs) sandbox profile, and a Herdr layout.
+Personal extensions, skills, and configuration for [Oh My Pi](https://github.com/can1357/oh-my-pi), BB plugins, a [nono](https://nono.sh/docs) sandbox profile, and a Herdr layout.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
+| `bb/` | BB Translate and Hand Review plugins, each with its own package and development commands. |
 | `omp/extensions/` | English reviewer extension. |
 | `omp/skills/` | Code review, CloudEvents, engineering reflection, EventStorming, functional thinking, Git commits, SBI specifications, project grilling, architecture design, task decomposition, and UI design skills. |
 | `omp/commands/` | User-invoked engineering reflection commands. |

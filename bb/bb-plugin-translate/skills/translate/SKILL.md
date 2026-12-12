@@ -43,11 +43,11 @@ The plugin has no translation CLI command or agent tool.
 From the repository root, install development dependencies and build:
 
 ```sh
-cd bb-plugin-translate
+cd bb/bb-plugin-translate
 npm install --ignore-scripts
 npm run build
-cd ..
-bb plugin install ./bb-plugin-translate
+cd ../..
+bb plugin install ./bb/bb-plugin-translate
 ```
 
 Installation requires a reachable running BB server.
