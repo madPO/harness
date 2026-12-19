@@ -1,0 +1,51 @@
+{
+  "name": "bb-plugin-plan-feature",
+  "version": "0.1.0",
+  "description": "Human-gated feature planning for BB, from intent through implementation-ready tasks.",
+  "type": "module",
+  "keywords": ["bb-plugin", "planning", "specifications", "architecture"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/madPO/harness.git",
+    "directory": "bb/bb-plugin-plan-feature"
+  },
+  "engines": {
+    "node": ">=22",
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "files": [
+    "server.ts",
+    "dist/server.js",
+    "dist/server.js.map",
+    "dist/server.meta.json",
+    "skills/",
+    "README.md",
+    "PLUGIN_OVERVIEW.md"
+  ],
+  "bb": {
+    "name": "Feature Planning",
+    "description": "Turn feature requests into agreed specifications, evidence-backed architecture, and task plans with human approval gates.",
+    "branding": { "icon": "ListChecks" },
+    "server": "./server.ts",
+    "skills": ["skills"]
+  },
+  "bbMarketplace": { "category": "memory-and-context" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "bb plugin build"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "better-sqlite3": "^13.0.3",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.11.9",
+    "react": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

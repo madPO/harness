@@ -6,7 +6,7 @@ Personal extensions, skills, and configuration for [Oh My Pi](https://github.com
 
 | Path | Contents |
 | --- | --- |
-| `bb/` | BB Translate and Hand Review plugins, each with its own package and development commands. |
+| `bb/` | BB plugins, including Translate, Hand Review, and Feature Planning, each with its own package and development commands. |
 | `omp/extensions/` | English reviewer extension. |
 | `omp/skills/` | Code review, CloudEvents, engineering reflection, EventStorming, functional thinking, Git commits, SBI specifications, project grilling, architecture design, task decomposition, and UI design skills. |
 | `omp/commands/` | User-invoked engineering reflection commands. |
@@ -237,6 +237,82 @@ bun run typecheck
 bun test
 ```
 
+## BB planning workflow
+
+[Feature Planning](bb/bb-plugin-plan-feature/README.md) is a self-contained, public-distributable BB plugin.
+Explicitly request the complete describe → grill → architecture → tasks workflow in the origin/main BB thread.
+Ordinary code changes and independent skill requests do not start this workflow.
+The [coordinator skill](bb/bb-plugin-plan-feature/skills/plan-feature/SKILL.md) keeps questions, approvals, and authorized saves in that thread.
+
+### Install the plugin
+
+Install from this repository's root:
+
+```sh
+cd bb/bb-plugin-plan-feature
+npm install --include=dev
+npm run build
+bb plugin install .
+bb plugin enable workflows
+```
+
+The package also supports Git subdirectory installation once the source is available remotely:
+
+```sh
+bb plugin install git:https://github.com/madPO/harness.git --subdirectory bb/bb-plugin-plan-feature
+```
+
+After an npm release is published, the package can be installed with:
+
+```sh
+bb plugin install npm:bb-plugin-plan-feature@0.1.0
+```
+
+These commands do not claim that an npm release or marketplace listing exists.
+Review the resolved source before accepting BB's installation prompt.
+No standalone installer or per-project workflow copy is required.
+
+### Refresh an existing installation
+
+For a local path installation, update the registered package directory:
+
+1. Run `npm install --include=dev` after pulling changes.
+2. Run `npm run build`.
+3. Run `bb plugin reload plan-feature`.
+4. Start a fresh supported thread when an existing session retains an older skill catalog.
+
+For managed Git or npm sources, use `bb plugin outdated` and `bb plugin update plan-feature`.
+If the plugin was removed, install the same source again.
+Do not reinstall an already-installed managed plugin as an update.
+
+A previous standalone user or project `plan-feature` skill can mask the plugin skill.
+After plugin installation succeeds, inspect and back up those skills outside skill discovery.
+Preserve customizations and unrelated skills. The plugin does not remove existing skills automatically.
+
+### Planning behavior and limits
+
+Invoke `/plan-feature` in a BB project with an execution environment and the workflows plugin enabled.
+The backend selects the skill only when the thread has an execution host and a nonblank environment path.
+Hostless and server-placed threads cannot currently validate or run workflows.
+Native sandbox access must permit reading the bundle on the execution host.
+Installation does not repair bridge permission failures or grant sandbox access.
+
+The package ships the coordinator, workflow, four methodology snapshots, and describe template as ordinary files.
+The coordinator resolves resources relative to its actual injected skill directory, including materialized execution-host copies.
+Every invocation validates and runs the complete inline workflow source with an absolute bundled skill root.
+Missing resources block progress; no project named-workflow, standalone skill, or source-checkout fallback exists.
+Project investigation and approved specification saves remain in the origin project.
+
+Each invocation runs one schema-backed, read-only worker inheriting the origin model and provider.
+Workers cannot approve, save documents, contact the user, launch nested workers, or implement the plan under this protocol.
+These are behavioral instructions, not OS enforcement.
+The main thread presents full drafts and records actual approvals bound to stage, revision, content, and destination.
+It saves exactly the approved specification before advancing to grill.
+Other planning artifacts remain conversational unless saving is requested.
+Continue through new invocations carrying the complete State and exact inline source, not BB `--resume` cache replay.
+Revisions invalidate downstream artifacts and approvals.
+Ready tasks complete planning only; no application edits, builds, tests, services, migrations, or commits follow automatically.
+
 ## nono
 
 The profile extends **`nolabs-ai/omp`**. Install that parent pack, runtime CLIs, language servers, and Google Chrome separately. From an ordinary host shell, install the pack and create cache/configuration roots before launching. nono skips grants for missing paths:
@@ -323,6 +399,9 @@ Herdr Madpo derives from Apache-2.0-licensed Herdr T3; see [`herdr/LICENSE`](her
 
 ## Conventions
 
-Group reusable content by tool, use descriptive kebab-case names, and document dependencies and permissions. Keep credentials, transcripts, and machine-specific configuration out of the repository. The npm package is private to prevent accidental publication.
+Group reusable content by tool, use descriptive kebab-case names, and document dependencies and permissions.
+Keep credentials, transcripts, and machine-specific configuration out of the repository.
+The root npm package remains private to prevent accidental publication.
+The nested Feature Planning package is public-distributable; publication requires separate authorization.
 
 See the [Oh My Pi documentation](https://github.com/can1357/oh-my-pi/tree/main/docs) and [extension authoring guide](https://github.com/can1357/oh-my-pi/blob/main/docs/skills/authoring-extensions.md).
