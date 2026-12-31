@@ -12,6 +12,11 @@
       "gopls"
     ]
   },
+  "environment": {
+    "set_vars": {
+      "MEX_PORT": "3719"
+    }
+  },
   "security": {
     "wsl2_proxy_policy": "error"
   },
@@ -62,7 +67,8 @@
       "$XDG_CONFIG_HOME/git",
       "$XDG_DATA_HOME/fnm",
       "$XDG_DATA_HOME/pnpm",
-      "$HOME/.local/lib/node_modules"
+      "$HOME/.local/lib/node_modules",
+      "$HOME/.local/share/martian-explainer"
     ],
     "allow_file": [
       "$XDG_CONFIG_HOME/go/env",
@@ -112,6 +118,7 @@
     ],
     "open_port": [
       3000,
+      3719,
       5000,
       5001,
       5173,

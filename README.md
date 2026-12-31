@@ -342,60 +342,28 @@ For Obsidian, install and enable the [Vault as MCP plugin](https://github.com/eb
 
 ## Herdr
 
-`herdr/` contains Herdr Madpo, a local project derived from [Herdr T3](https://github.com/JinJieBeWater/herdr-t3/tree/9a9fd18c88d3312577382944b42593c7d27e98fb). It includes [Git Graph](https://github.com/rabeeh-ta/herdr-git-graph/tree/0da886243b2e27a6068d6adb7c5c26f349cdc04e) and local Changes and Branches mods. Herdr App and Git are required. Optional upstream T3 themes and Review are not included.
+`herdr/` содержит Herdr Madpo, локальный проект на основе [Herdr T3](https://github.com/JinJieBeWater/herdr-t3/tree/9a9fd18c88d3312577382944b42593c7d27e98fb). Для работы нужны Herdr App и Git. Необязательные темы и Review из upstream T3 не входят в комплект.
 
-Native Changes and Branches rendering has not been verified in Herdr App. Git Graph reports testing on macOS with Herdr 0.1.9–0.1.12; Linux and Windows are untested.
+Правая панель содержит только Files и отслеживает каталог активного терминала. Моды `git-graph` и `review-assistant` архивированы и неактивны. Их файлы остаются в репозитории, но инструкции ниже не устанавливают их. Моды `madpo-changes` и `madpo-branches` также остаются в репозитории и не входят в активную конфигурацию.
 
 Install from this repository's root:
 
 1. Back up `~/.config/herdr-app/`, including existing `layouts/`, `mods/`, and `keys.json`.
 2. Create `~/.config/herdr-app/layouts/` and `~/.config/herdr-app/mods/` if needed. Inspect destinations before copying; reconcile existing customizations rather than overwriting them blindly.
-3. Copy `herdr/layouts/herdr-madpo.json` and `herdr/layouts/herdr-madpo.svg` into the app's `layouts/` directory, or merge the Changes block into a customized layout. Preserve its `changes` block ID and set its content mod to `madpo-changes`. Replacing a layout can discard its theme, focus ring, sidebar state, or added blocks.
-4. Copy each directory in `herdr/mods/madpo-*`, `herdr/mods/git-graph`, and `herdr/mods/review-assistant` into the app's `mods/` directory. Include `madpo-changes`, `madpo-files`, `git-graph`, and `madpo-chrome`. Copy every file in `madpo-changes`, including `tree-row.js`, `file-icons.js`, and `file-icons-data.js`. Changes uses its local tree renderer and icon resolver. The installed Madpo Files mod supplies icon assets; Git Graph supplies the refresh icon. Changes does not import JavaScript from sibling mods. Reconcile any existing mod customizations first. Use real copies, not symlinks: upstream says mod SVGs do not load through symlinks.
-5. Merge `herdr/keys.json` into `~/.config/herdr-app/keys.json`. If no file exists, copy it there. Otherwise, merge each section and key, retaining unrelated sections and bindings. Choose explicitly between conflicting bindings. The file includes the original global and terminal bindings alongside Madpo layout and mod bindings. Layout-scoped shortcuts may override global shortcuts.
+3. Скопируйте `herdr/layouts/herdr-madpo.json` и `herdr/layouts/herdr-madpo.svg` в каталог приложения `layouts/`. При использовании собственного layout согласуйте изменения вручную. Замена layout может удалить тему, настройки фокуса, состояние боковой панели или дополнительные блоки.
+4. Скопируйте в каталог `mods/` приложения следующие полные каталоги из `herdr/mods/`: `madpo-actions`, `madpo-agents`, `madpo-chrome`, `madpo-files`, `madpo-home`, `madpo-inbox`, `madpo-menu`, `madpo-new-menu`, `madpo-pane`, `madpo-picker`, `madpo-spaces` и `madpo-tabs`. Исключите `madpo-changes` и `madpo-branches`. Сначала согласуйте существующие настройки модов. Используйте копии, а не символические ссылки: upstream сообщает, что SVG модов через ссылки не загружаются.
+5. Merge `herdr/keys.json` into `~/.config/herdr-app/keys.json`. If no file exists, copy it there. Otherwise, merge each section and key, retaining unrelated sections and bindings. Remove the obsolete `layout:herdr-madpo` binding `cmd-shift-g` only if it still targets `madpo-tabs.review`. Choose explicitly between conflicting bindings. The file includes the original global and terminal bindings alongside Madpo layout and mod bindings. Layout-scoped shortcuts may override global shortcuts.
 6. Select `herdr-madpo` in Herdr's layout picker. See the [upstream T3 guide](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/docs/user/guide.md) for inherited usage and key commands. Local mod and layout names now use Madpo.
 
 **Upgrade:** Copy the renamed mods and layout, then select `herdr-madpo`; existing installations don't update automatically. Existing per-mod `localStorage` preferences may need reconfiguration because mod identities change. Existing shared `t3.*` preferences remain.
 
-For a customized layout, merge the `branches` block and update `madpo-chrome` to expose its tab. Preserve the block ID and `madpo-branches` content mod.
-
 The Madpo bindings retain upstream's macOS defaults. On Linux and Windows, rebind keys as described in the [upstream key guide](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/docs/user/guide.md#keys).
 
-### Review Assistant
+### Разрешения и последствия
 
-[Install and use Review Assistant](herdr/review-assistant.md) from the right panel in `herdr-madpo`.
-It groups Git changes by purpose and highlights related unchanged code for human review.
-Run each review in a fresh OMP worker on the selected Linux workspace machine. Review Assistant displays the sandbox launcher before you compare.
-Review Assistant is separate from the optional upstream T3 Review mod.
+Перед использованием изучите код импортированных модов. Моды Madpo запускают Git, shell и команды `hc`. Они могут читать и изменять файлы и репозитории. Подробности приведены в upstream-разделе [What it runs](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#what-it-runs).
 
-### Git panels
-
-- **Files** follows the focused terminal's directory.
-- **Git** shows repository history, diffs, and Git actions. Its Manygit view needs `find` and `env` and does not work on Windows.
-- **Branches** lists local and remote branches and supports pins, checkout, merge, rebase, tags, and deletion. Mutations other than local checkout require confirmation. Refresh does not fetch.
-- **Changes** selects files for commits, stash, or rollback. Click a file to preview it; use its checkbox to include it. A visible vertical scrollbar supports track clicks and thumb dragging through the changed-files tree. Expand or maximize the panel for a side-by-side, read-only diff. The old version appears left; the new version appears right. Stronger linked change highlights use blue for modifications, green for additions, and red for removals. Added files leave the old side blank; deleted files leave the new side blank. The wheel scrolls both panes vertically; drag horizontal scrollbars to read long lines. Previews may be truncated; use a terminal for complete diffs.
-
-Copy complete mod directories when updating. Changes depends on icon assets from Madpo Files and Git Graph.
-
-Use **Refresh** to reload external edits. Use **Stash selected** to stash checked files, including checked untracked files. Use **Rollback selected** to discard checked changes after confirmation. Rollback restores tracked files to HEAD and removes selected new files. Unchecked files remain untouched. Resolve conflicts outside Changes before using these actions.
-
-Enter a multiline **Commit message** in the large bottom editor. **Commit** records the checked files' complete working-tree versions, including both staged and unstaged changes. Unchecked staged files stay outside the commit. New files may acquire intent-to-add entries before Git runs commit hooks. A failed commit can leave those entries behind. The message reaches Git unchanged through one `--cleanup=verbatim -m` argument. Whitespace, blank lines, and comments remain intact.
-
-**Commit and push** commits first, then runs a normal push. If push fails, the local commit remains successful. Fix the remote or tracking configuration, then push through Git Graph or your terminal. Do not commit again merely to retry the push. Changes never force-pushes, including after amend.
-
-**Amend** rewrites HEAD. Existing commit contents remain the baseline; checked files add working-tree changes. Message-only amendments are supported.
-
-Files start unchecked. Refresh preserves selections for files still listed. Failed commits retain the draft. Changes does not poll Git for external edits.
-
-### Permissions and effects
-
-Review imported mod code before use. Madpo mods run Git, shell, and `hc` commands and can read or change files and repositories. See upstream [What it runs](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#what-it-runs).
-
-Git operations can run configured filters, hooks, and signing programs. Rollback discards selected changes; amend rewrites history. Fetch, pull, push, and remote branch deletion access the network. Force push can discard remote commits. Avoid concurrent Git operations in the same checkout.
-
-Git Graph checks GitHub's public releases API at most once a day. Choose **Stop checking** in its update window or set `CHECK = false` in the installed `git-graph/update.js`. Replacing the mod can restore that setting.
-
-Herdr Madpo derives from Apache-2.0-licensed Herdr T3; see [`herdr/LICENSE`](herdr/LICENSE). Git Graph is MIT; see [`herdr/mods/git-graph/LICENSE`](herdr/mods/git-graph/LICENSE). Its copied graph icon is also used in Madpo chrome; see Git Graph's [Lucide notice](herdr/mods/git-graph/icons/LICENSE-lucide.txt). The imported mod notices and bundled licenses retain third-party attribution. T3 upstream credits Herdr App, Lucide, Catppuccin icons, and uFuzzy; see its [credits](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#credits-and-license).
+Herdr Madpo derives from Apache-2.0-licensed Herdr T3; see [`herdr/LICENSE`](herdr/LICENSE). Archived [Git Graph](https://github.com/rabeeh-ta/herdr-git-graph/tree/0da886243b2e27a6068d6adb7c5c26f349cdc04e) is MIT; see [`herdr/mods/git-graph/LICENSE`](herdr/mods/git-graph/LICENSE) and its [Lucide notice](herdr/mods/git-graph/icons/LICENSE-lucide.txt). The imported mod notices and bundled licenses retain third-party attribution. T3 upstream credits Herdr App, Lucide, Catppuccin icons, and uFuzzy; see its [credits](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#credits-and-license).
 
 ## Conventions
 

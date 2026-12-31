@@ -13,10 +13,6 @@ import { button as drawButton, radiusOf } from "./button.js";
 // Review wears pulls.review's own mark, as the Review bar does: a review, not a git command. In its colors, so an image.
 const PAGES = {
   files: ["Files", "folder-tree"],
-  git: ["Git", "graph"],
-  changes: ["Changes", "mods/changes/changes.svg"],
-  branches: ["Branches", "mods/madpo-branches/icons/branch.svg"],
-  "review-assistant": ["Review Assistant", "mods/madpo-files/icons/file-text.svg"],
   review: ["Review", "pulls-review", true],
 };
 

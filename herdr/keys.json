@@ -73,7 +73,6 @@
   },
   "layout:herdr-madpo": {
     "cmd-shift-b": "madpo-tabs.sidebar",
-    "cmd-shift-g": "madpo-tabs.review",
     "cmd-alt-b": "madpo-tabs.panel",
     "cmd-shift-s": "madpo-tabs.settle",
     "cmd-p": "mod.open:madpo-picker",

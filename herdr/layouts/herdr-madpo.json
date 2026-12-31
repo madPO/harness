@@ -185,11 +185,7 @@
           "background": "background",
           "radius": 8,
           "children": [
-            { "id": "files", "type": "block", "content": { "mod": "madpo-files" } },
-            { "id": "git", "type": "block", "content": { "mod": "git-graph" } },
-            { "id": "changes", "type": "block", "content": { "mod": "madpo-changes" } },
-            { "id": "branches", "type": "block", "content": { "mod": "madpo-branches" } },
-            { "id": "review-assistant", "type": "block", "content": { "mod": "review-assistant" } }
+            { "id": "files", "type": "block", "content": { "mod": "madpo-files" } }
           ]
         },
         { "id": "panel-bottom-inset", "type": "row", "size": { "px": 8 }, "children": [] }
