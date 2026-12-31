@@ -12,7 +12,9 @@ Personal extensions, skills, and configuration for [Oh My Pi](https://github.com
 | `omp/commands/` | User-invoked engineering reflection commands. |
 | `omp/agent/` | Specialist task agents, model/tool settings, skill routing, personality, LSP, and MCP configuration. |
 | `nono/profiles/madpo.json` | Sandbox profile for Go, JavaScript, Rust, .NET, and browser tooling. |
-| `herdr/` | Herdr Madpo layouts, Review Assistant, Git mods, key bindings, and upstream license. |
+| `herdr/layouts/` | Локальная копия layout Herdr T3 и его превью. |
+| `herdr/keys.json` | Дополнительные глобальные и терминальные сочетания клавиш Herdr App. |
+| `vendor/herdr-t3/` | Git-сабмодуль с оригинальным Herdr T3. |
 
 ## Oh My Pi
 
@@ -342,28 +344,56 @@ For Obsidian, install and enable the [Vault as MCP plugin](https://github.com/eb
 
 ## Herdr
 
-`herdr/` содержит Herdr Madpo, локальный проект на основе [Herdr T3](https://github.com/JinJieBeWater/herdr-t3/tree/9a9fd18c88d3312577382944b42593c7d27e98fb). Для работы нужны Herdr App и Git. Необязательные темы и Review из upstream T3 не входят в комплект.
+Базовые моды и сочетания клавиш берутся из сабмодуля [Herdr T3](https://github.com/JinJieBeWater/herdr-t3). Layout и превью скопированы в `herdr/layouts/` под исходными именами. Для подключения своих модов правьте [`herdr/layouts/herdr-t3.json`](herdr/layouts/herdr-t3.json), а не сабмодуль. Лицензия копии: [Apache 2.0](herdr/LICENSE).
 
-Правая панель содержит только Files и отслеживает каталог активного терминала. Моды `git-graph` и `review-assistant` архивированы и неактивны. Их файлы остаются в репозитории, но инструкции ниже не устанавливают их. Моды `madpo-changes` и `madpo-branches` также остаются в репозитории и не входят в активную конфигурацию.
+Для установки нужны Herdr App 0.1.19 или новее, Git, `jq` и `rsync`. Выполняйте команды из корня репозитория в POSIX-совместимой оболочке.
 
-Install from this repository's root:
+### Установка и переход с Madpo
 
-1. Back up `~/.config/herdr-app/`, including existing `layouts/`, `mods/`, and `keys.json`.
-2. Create `~/.config/herdr-app/layouts/` and `~/.config/herdr-app/mods/` if needed. Inspect destinations before copying; reconcile existing customizations rather than overwriting them blindly.
-3. Скопируйте `herdr/layouts/herdr-madpo.json` и `herdr/layouts/herdr-madpo.svg` в каталог приложения `layouts/`. При использовании собственного layout согласуйте изменения вручную. Замена layout может удалить тему, настройки фокуса, состояние боковой панели или дополнительные блоки.
-4. Скопируйте в каталог `mods/` приложения следующие полные каталоги из `herdr/mods/`: `madpo-actions`, `madpo-agents`, `madpo-chrome`, `madpo-files`, `madpo-home`, `madpo-inbox`, `madpo-menu`, `madpo-new-menu`, `madpo-pane`, `madpo-picker`, `madpo-spaces` и `madpo-tabs`. Исключите `madpo-changes` и `madpo-branches`. Сначала согласуйте существующие настройки модов. Используйте копии, а не символические ссылки: upstream сообщает, что SVG модов через ссылки не загружаются.
-5. Merge `herdr/keys.json` into `~/.config/herdr-app/keys.json`. If no file exists, copy it there. Otherwise, merge each section and key, retaining unrelated sections and bindings. Remove the obsolete `layout:herdr-madpo` binding `cmd-shift-g` only if it still targets `madpo-tabs.review`. Choose explicitly between conflicting bindings. The file includes the original global and terminal bindings alongside Madpo layout and mod bindings. Layout-scoped shortcuts may override global shortcuts.
-6. Select `herdr-madpo` in Herdr's layout picker. See the [upstream T3 guide](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/docs/user/guide.md) for inherited usage and key commands. Local mod and layout names now use Madpo.
+1. Запустите Herdr App хотя бы один раз. Закройте приложение и сделайте резервную копию его каталога настроек.
+2. Укажите фактический каталог настроек через `HERDR_APP_HOME`, если он отличается от пути по умолчанию. Для Herdr App на Windows из WSL задайте, например, `export HERDR_APP_HOME='/mnt/c/Users/ИМЯ/.config/herdr-app'`.
+3. Загрузите сабмодуль, установите локальный layout и синхронизируйте базовые моды. Если T3 уже установлен, команда заменит его layout, превью и файлы базовых модов. Другие моды она не затронет.
 
-**Upgrade:** Copy the renamed mods and layout, then select `herdr-madpo`; existing installations don't update automatically. Existing per-mod `localStorage` preferences may need reconfiguration because mod identities change. Existing shared `t3.*` preferences remain.
+   ```sh
+   app="${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}"
+   (
+     set -eu
+     git submodule update --init -- vendor/herdr-t3
+     src=vendor/herdr-t3
+     test -d "$app"
+     keys="$app/keys.json"
+     tmp=$(mktemp "$app/.herdr-t3-keys.XXXXXX")
+     trap 'rm -f "$tmp"' 0
+     old=/dev/null
+     if [ -e "$keys" ]; then old="$keys"; fi
+     jq -es --slurpfile t3 "$src/keys.json" '
+       if length <= 1 and all(.[]; type == "object") and
+         ($t3 | length == 1 and (.[0] | type == "object"))
+       then (.[0] // {}) * $t3[0]
+       else error("Expected JSON objects") end
+     ' "$old" > "$tmp"
+     mkdir -p "$app/layouts" "$app/mods"
+     cp herdr/layouts/herdr-t3.json herdr/layouts/herdr-t3.svg "$app/layouts/"
+     for mod in "$src"/mods/t3-*/; do
+       rsync -a --delete "$mod" "$app/mods/$(basename "$mod")/"
+     done
+     mv "$tmp" "$keys"
+   )
+   ```
 
-The Madpo bindings retain upstream's macOS defaults. On Linux and Windows, rebind keys as described in the [upstream key guide](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/docs/user/guide.md#keys).
+   Сочетания T3 заменяют совпадающие сочетания в тех же секциях. Команда сохраняет прочие сочетания. Если нужны прежние глобальные и терминальные сочетания, добавьте недостающие записи из [`herdr/keys.json`](herdr/keys.json) в соответствующие секции установленного файла. Не заменяйте файл целиком.
 
-### Разрешения и последствия
+4. Запустите Herdr App и выберите `herdr-t3` в списке layout. Проверьте Inbox и Files. На Linux и Windows сверяйтесь с [таблицей сочетаний T3](vendor/herdr-t3/docs/user/guide.md#keys): часть сочетаний использует `cmd`, часть имеет варианты с `ctrl-alt`.
+5. После переключения закройте Herdr App. Перенесите из каталога приложения в резервную копию `layouts/herdr-madpo.json`, `layouts/herdr-madpo.svg` и установленные каталоги модов Madpo. Перенесите `mods/git-graph` и `mods/review-assistant`, если больше не используете их в других layout. Уберите из `keys.json` секции `layout:herdr-madpo` и `mod:madpo-*`. Настройки самого layout Madpo не переносятся.
 
-Перед использованием изучите код импортированных модов. Моды Madpo запускают Git, shell и команды `hc`. Они могут читать и изменять файлы и репозитории. Подробности приведены в upstream-разделе [What it runs](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#what-it-runs).
+Команды первой установки не ставят необязательные темы и Review. О действиях модов и дополнительных компонентах читайте в [README Herdr T3](vendor/herdr-t3/README.md#what-it-runs).
 
-Herdr Madpo derives from Apache-2.0-licensed Herdr T3; see [`herdr/LICENSE`](herdr/LICENSE). Archived [Git Graph](https://github.com/rabeeh-ta/herdr-git-graph/tree/0da886243b2e27a6068d6adb7c5c26f349cdc04e) is MIT; see [`herdr/mods/git-graph/LICENSE`](herdr/mods/git-graph/LICENSE) and its [Lucide notice](herdr/mods/git-graph/icons/LICENSE-lucide.txt). The imported mod notices and bundled licenses retain third-party attribution. T3 upstream credits Herdr App, Lucide, Catppuccin icons, and uFuzzy; see its [credits](https://github.com/JinJieBeWater/herdr-t3/blob/9a9fd18c88d3312577382944b42593c7d27e98fb/README.md#credits-and-license).
+### Обновление
+
+1. Обновите этот репозиторий. При обновлении сабмодуля сверяйте изменения его layout с локальной копией и переносите нужные изменения вручную.
+2. Закройте Herdr App, сделайте резервную копию настроек и повторите шаг установки. Он развернёт локальный layout и базовые моды из зафиксированной версии T3.
+
+Не запускайте `vendor/herdr-t3/scripts/update.sh` для этой установки: он заменит установленный локальный layout версией из сабмодуля.
 
 ## Conventions
 
