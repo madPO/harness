@@ -12,9 +12,9 @@ Personal extensions, skills, and configuration for [Oh My Pi](https://github.com
 | `omp/commands/` | User-invoked engineering reflection commands. |
 | `omp/agent/` | Specialist task agents, model/tool settings, skill routing, personality, LSP, and MCP configuration. |
 | `nono/profiles/madpo.json` | Sandbox profile for Go, JavaScript, Rust, .NET, and browser tooling. |
-| `herdr/layouts/` | Локальная копия layout Herdr T3 и его превью. |
-| `herdr/keys.json` | Дополнительные глобальные и терминальные сочетания клавиш Herdr App. |
-| `vendor/herdr-t3/` | Git-сабмодуль с оригинальным Herdr T3. |
+| `herdr/layouts/` | Локальный layout Herdr T3 с Git Panel и его превью. |
+| `vendor/herdr-t3/` | Git-сабмодуль с исходным Herdr T3, базовыми модами и сочетаниями клавиш. |
+| `vendor/herdr-powertools/` | Git-сабмодуль Herdr Power Tools, из которого устанавливаются только Git Panel и Git Diff. |
 
 ## Oh My Pi
 
@@ -344,32 +344,71 @@ For Obsidian, install and enable the [Vault as MCP plugin](https://github.com/eb
 
 ## Herdr
 
-Базовые моды и сочетания клавиш берутся из сабмодуля [Herdr T3](https://github.com/JinJieBeWater/herdr-t3). Layout и превью скопированы в `herdr/layouts/` под исходными именами. Для подключения своих модов правьте [`herdr/layouts/herdr-t3.json`](herdr/layouts/herdr-t3.json), а не сабмодуль. Лицензия копии: [Apache 2.0](herdr/LICENSE).
+Локальный Herdr T3 использует базовые моды и сочетания клавиш из [Herdr T3](https://github.com/JinJieBeWater/herdr-t3).
+Из [Herdr Power Tools](https://github.com/stefanoginella/herdr-powertools) устанавливаются только Git Panel и Git Diff.
+Установка не включает полный layout Power Tools и File Editor. Для действия **Open in File Editor** нужен отдельно установленный File Editor.
+Для подключения своих модов правьте [`herdr/layouts/herdr-t3.json`](herdr/layouts/herdr-t3.json), а не сабмодули.
 
-Для установки нужны Herdr App 0.1.19 или новее, Git, `jq` и `rsync`. Выполняйте команды из корня репозитория в POSIX-совместимой оболочке.
+Ориентируйтесь на Herdr App 0.1.21 или новее: Power Tools разрабатывался на 0.1.21.
+Минимальная совместимая версия для этой сборки отдельно не установлена.
+Для установки нужны Git, `jq` и `rsync`. Выполняйте команды из корня репозитория в POSIX-совместимой оболочке.
 
 ### Установка и переход с Madpo
 
 1. Запустите Herdr App хотя бы один раз. Закройте приложение и сделайте резервную копию его каталога настроек.
 2. Укажите фактический каталог настроек через `HERDR_APP_HOME`, если он отличается от пути по умолчанию. Для Herdr App на Windows из WSL задайте, например, `export HERDR_APP_HOME='/mnt/c/Users/ИМЯ/.config/herdr-app'`.
-3. Загрузите сабмодуль, установите локальный layout и синхронизируйте базовые моды. Если T3 уже установлен, команда заменит его layout, превью и файлы базовых модов. Другие моды она не затронет.
+3. Загрузите оба сабмодуля и установите локальный layout с модами. Команды проверяют оба `mod.json` из Power Tools перед копированием.
+   Установщик применяет [патч боковой панели](herdr/patches/herdr-t3-git.patch) во временном каталоге, не изменяя файлы сабмодулей.
+   Установка перезаписывает layout и превью `herdr-t3`, а также синхронизирует установленные каталоги `t3-*`, `git-panel` и `git-diff`.
+   `rsync --delete` удаляет из каждого синхронизируемого каталога файлы, которых нет в источнике. Остальные каталоги модов установка не затрагивает.
 
    ```sh
    app="${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}"
    (
      set -eu
-     git submodule update --init -- vendor/herdr-t3
+     git submodule update --init -- vendor/herdr-t3 vendor/herdr-powertools
      src=vendor/herdr-t3
+     packages=vendor/herdr-powertools/packages
      test -d "$app"
+     for name in git-panel git-diff; do
+       manifest="$packages/$name/mods/$name/mod.json"
+       jq -es 'length == 1 and (.[0] | type == "object")' "$manifest"
+     done >/dev/null
+
+     panel_mods='t3-actions t3-chrome t3-files t3-tabs'
+     for name in $panel_mods; do
+       if ! cmp -s "$src/shared/panel.js" "$src/mods/$name/panel.js"; then
+         printf 'Не удалось подтвердить совпадение shared/panel.js и mods/%s/panel.js.\n' "$name" >&2
+         exit 1
+       fi
+     done
+
+     stage=$(mktemp -d)
+     tmp=
+     trap 'set +e; rm -rf -- "$stage"; [ -z "$tmp" ] || rm -f -- "$tmp"' 0
+     trap 'exit 1' HUP INT TERM
+     mkdir -p "$stage/shared" "$stage/mods/t3-chrome" "$stage/mods/t3-tabs"
+     cp "$src/shared/panel.js" "$stage/shared/panel.js"
+     cp "$src/mods/t3-chrome/main.js" "$stage/mods/t3-chrome/main.js"
+     cp "$src/mods/t3-tabs/main.js" "$stage/mods/t3-tabs/main.js"
+     (
+       cd "$stage"
+       GIT_CEILING_DIRECTORIES="$(dirname "$(pwd -P)")" git apply --no-index
+     ) < herdr/patches/herdr-t3-git.patch
+
      keys="$app/keys.json"
      tmp=$(mktemp "$app/.herdr-t3-keys.XXXXXX")
-     trap 'rm -f "$tmp"' 0
      old=/dev/null
      if [ -e "$keys" ]; then old="$keys"; fi
      jq -es --slurpfile t3 "$src/keys.json" '
        if length <= 1 and all(.[]; type == "object") and
          ($t3 | length == 1 and (.[0] | type == "object"))
-       then (.[0] // {}) * $t3[0]
+       then (.[0] // {}) * $t3[0] * {
+         "layout:herdr-t3": {
+           "ctrl-cmd-g": "t3-tabs.git",
+           "ctrl-alt-g": "t3-tabs.git"
+         }
+       }
        else error("Expected JSON objects") end
      ' "$old" > "$tmp"
      mkdir -p "$app/layouts" "$app/mods"
@@ -377,21 +416,49 @@ For Obsidian, install and enable the [Vault as MCP plugin](https://github.com/eb
      for mod in "$src"/mods/t3-*/; do
        rsync -a --delete "$mod" "$app/mods/$(basename "$mod")/"
      done
+     for name in $panel_mods; do
+       cp "$stage/shared/panel.js" "$app/mods/$name/panel.js"
+     done
+     for name in t3-chrome t3-tabs; do
+       cp "$stage/mods/$name/main.js" "$app/mods/$name/main.js"
+     done
+     for name in git-panel git-diff; do
+       rsync -a --delete "$packages/$name/mods/$name/" "$app/mods/$name/"
+     done
      mv "$tmp" "$keys"
    )
    ```
 
-   Сочетания T3 заменяют совпадающие сочетания в тех же секциях. Команда сохраняет прочие сочетания. Если нужны прежние глобальные и терминальные сочетания, добавьте недостающие записи из [`herdr/keys.json`](herdr/keys.json) в соответствующие секции установленного файла. Не заменяйте файл целиком.
+   Слияние сохраняет остальные записи `keys.json` и атомарно заменяет файл после копирования.
+   Сочетания T3 заменяют совпадающие записи в тех же секциях.
+   В `layout:herdr-t3` сочетания `ctrl-cmd-g` и `ctrl-alt-g` назначаются на `t3-tabs.git`.
+   Если эти сочетания нужны для других действий, заранее сохраните свои назначения и переназначьте конфликтующие сочетания.
 
-4. Запустите Herdr App и выберите `herdr-t3` в списке layout. Проверьте Inbox и Files. На Linux и Windows сверяйтесь с [таблицей сочетаний T3](vendor/herdr-t3/docs/user/guide.md#keys): часть сочетаний использует `cmd`, часть имеет варианты с `ctrl-alt`.
-5. После переключения закройте Herdr App. Перенесите из каталога приложения в резервную копию `layouts/herdr-madpo.json`, `layouts/herdr-madpo.svg` и установленные каталоги модов Madpo. Перенесите `mods/git-graph` и `mods/review-assistant`, если больше не используете их в других layout. Уберите из `keys.json` секции `layout:herdr-madpo` и `mod:madpo-*`. Настройки самого layout Madpo не переносятся.
+4. Запустите Herdr App и выберите `herdr-t3` в списке layout. Проверьте Inbox и Files.
+   На Linux и Windows сверяйтесь с [таблицей сочетаний T3](vendor/herdr-t3/docs/user/guide.md#keys).
+   Часть сочетаний использует `cmd`, часть имеет варианты с `ctrl-alt`.
+5. Откройте рабочее пространство проекта. Правая панель изначально закрыта. На полноэкранной странице Home панели нет.
+   Откройте панель её кнопкой и выберите **Git** на экране **Open a surface** или в меню **+**.
+   **Files** и **Git** открываются как вкладки в одной правой панели.
+   Чтобы открыть вкладку **Git** или закрыть панель, когда эта вкладка активна, нажмите `Ctrl+Cmd+G` на macOS.
+   На Linux и Windows используйте `Ctrl+Alt+G`.
+   Откройте в рабочем пространстве терминал в каталоге Git-репозитория с изменениями.
+   Выберите **Uncommitted changes**, затем изменённый файл, чтобы открыть его в Git Diff.
+6. Если переходите с Madpo, закройте Herdr App после переключения.
+   Перенесите `layouts/herdr-madpo.json`, `layouts/herdr-madpo.svg` и установленные каталоги модов Madpo из каталога приложения в резервную копию.
+   Перенесите `mods/git-graph` и `mods/review-assistant`, если больше не используете их в других layout.
+   Уберите из `keys.json` секции `layout:herdr-madpo` и `mod:madpo-*`.
+   Настройки самого layout Madpo не переносятся.
 
 Команды первой установки не ставят необязательные темы и Review. О действиях модов и дополнительных компонентах читайте в [README Herdr T3](vendor/herdr-t3/README.md#what-it-runs).
 
 ### Обновление
 
-1. Обновите этот репозиторий. При обновлении сабмодуля сверяйте изменения его layout с локальной копией и переносите нужные изменения вручную.
-2. Закройте Herdr App, сделайте резервную копию настроек и повторите шаг установки. Он развернёт локальный layout и базовые моды из зафиксированной версии T3.
+1. Обновите этот репозиторий. Если версия Herdr T3 изменилась, сравните исходный layout с локальным и перенесите нужные изменения вручную.
+2. Закройте Herdr App и сделайте резервную копию настроек. Повторите шаг 3 установки из корня репозитория.
+   Команды обновят layout, моды T3, Git Panel и Git Diff.
+   Копировать только `herdr-t3.json` недостаточно: для общей панели нужны обновлённые моды T3 и сочетания клавиш.
+3. Запустите Herdr App и проверьте Git Panel и Git Diff по шагу 5 установки.
 
 Не запускайте `vendor/herdr-t3/scripts/update.sh` для этой установки: он заменит установленный локальный layout версией из сабмодуля.
 

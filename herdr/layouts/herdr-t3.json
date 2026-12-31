@@ -219,10 +219,10 @@
         {
           "id": "panel-body",
           "type": "stack",
-          "active": "panel-empty",
+          "active": "git",
           "children": [
             { "id": "files", "type": "block", "content": { "mod": "t3-files" } },
-            { "id": "panel-empty", "type": "block", "content": { "mod": "t3-chrome", "props": { "part": "surface-empty" } } }
+            { "id": "panel-empty", "type": "block", "content": { "mod": "git-panel" } }
           ]
         }
       ],
