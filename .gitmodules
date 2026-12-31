@@ -1,0 +1,4 @@
+[submodule "vendor/martian-explainer"]
+	path = vendor/martian-explainer
+	url = https://github.com/evilmartians/martian-explainer.git
+	branch = plugin
