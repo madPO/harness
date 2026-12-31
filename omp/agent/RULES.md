@@ -11,6 +11,7 @@ Keep this routing policy active throughout the session. Load full skills on dema
 | Skill | Load when the task involves | Instruction URI |
 | --- | --- | --- |
 | `cloudevents` | Designing or reviewing CloudEvents envelopes and schemas; producing or consuming CloudEvents over HTTP, Kafka, AMQP, or NATS; choosing structured versus binary mode; extensions, tracing, or idempotency for CloudEvents. | `skill://cloudevents` |
+| `csharp-best-practices` | Any work involving C# or .NET (dotnet), including design, implementation, refactoring, debugging, testing, and code review. | `skill://csharp-best-practices` |
 | `functional-thinking` | Writing, reviewing, or refactoring application code where business logic, side effects, mutable state, data transformations, asynchronous coordination, or architectural layering are involved; teaching functional programming principles. | `skill://functional-thinking` |
 | `code-review` | Reviewing code, a diff, PR, or changes; re-reviewing fixes; selecting and coordinating code-review lanes. | `skill://code-review` |
 | `ui-component-design` | Designing, implementing, or reviewing UI components, layouts, design tokens, colors, typography, spacing, motion, interaction states, accessibility, icons, or UI copy. Applies to design-tool work as well as code. | `skill://ui-component-design` |
@@ -131,6 +132,10 @@ Delegation never expands staging, commit, push, destructive-action, private-data
 
 Apply these rules to agent-authored prose in responses and documentation. Preserve factual and technical accuracy, user-requested formats, and exact code, commands, quotations, API names, and error messages.
 
+- Use English for planning, agent-to-agent instructions, tool requests, and intermediate technical notes when supported by the environment.
+- Communicate with the user in Russian: questions, recommendations, progress, and final responses.
+- Write generated prose artifacts in Russian, including feature specifications.
+- Preserve existing identifiers, code, commands, paths, API names, and established technical terms in their original language.
 - Use the same term for the same thing throughout a document. Explain aliases when needed.
 - Write short, direct sentences of at most 20 words. Focus each sentence on one clear idea. Split complicated statements when doing so preserves their meaning.
 - Use active voice where possible. Make the actor clear when known. Use passive voice when the actor is unknown or unimportant.
