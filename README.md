@@ -1,6 +1,6 @@
 # Harness
 
-Личные настройки и расширения для [Oh My Pi](https://github.com/can1357/oh-my-pi), профиль песочницы [nono](https://nono.sh/docs) и раскладка Herdr T3.
+Личные настройки и расширения для [Oh My Pi](https://github.com/can1357/oh-my-pi), профиль песочницы [nono](https://nono.sh/docs) и раскладка Herdr Power Tools.
 
 ## Что входит в репозиторий
 
@@ -11,9 +11,9 @@
 | English reviewer | Отдельная модель предлагает исправления и пояснения к английскому тексту, не меняя исходную задачу. |
 | `vendor/martian-explainer/` | Сабмодуль Martian Explainer с навыком `mex` для просмотра Git diff и пояснений в браузере. |
 | `nono/profiles/madpo.json` | Профиль песочницы для Go, JavaScript, Rust, .NET и браузерных инструментов. |
-| `herdr/layouts/` | Локальная раскладка Herdr T3 и её превью. Базовые моды, Git Panel и Git Diff поставляются сабмодулями. |
+| `vendor/herdr-powertools/` | Исходная раскладка Power Tools и её моды: боковая панель, редактор, файлы, поиск, Git и другие инструменты. |
 
 ## Документация
 
-- [Установка и обновление](INSTALL.md) — настройка OMP, Martian Explainer, nono, MCP и Herdr T3.
+- [Установка и обновление](INSTALL.md) — настройка OMP, Martian Explainer, nono, MCP и Herdr Power Tools.
 - [Руководство по использованию](USAGE.md) — навыки, команды, режимы проверки кода и локальные проверки.

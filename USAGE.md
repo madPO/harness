@@ -8,7 +8,7 @@
 - [Инженерная рефлексия](#инженерная-рефлексия)
 - [English reviewer](#english-reviewer)
 - [Martian Explainer](#martian-explainer)
-- [Панель Git в Herdr T3](#панель-git-в-herdr-t3)
+- [Herdr Power Tools](#herdr-power-tools)
 - [Локальная разработка](#локальная-разработка)
 
 ## Навыки OMP
@@ -118,20 +118,28 @@
 `mex` показывает Git diff и пояснения к изменениям в браузере. Он не заменяет проверку кода через `/deep-review`.
 После [установки навыка](INSTALL.md#martian-explainer) запустите `/skill:mex uncommitted changes` в сеансе OMP проверяемого репозитория.
 
-## Панель Git в Herdr T3
+## Herdr Power Tools
 
-1. Откройте рабочее пространство проекта. Правая панель изначально закрыта. На полноэкранной странице **Home** панели нет.
-2. Откройте панель её кнопкой. Выберите **Git** на экране **Open a surface** или в меню **+**.
-   **Files** и **Git** открываются как вкладки в одной правой панели.
-3. Нажмите `Ctrl+Cmd+G` на macOS или `Ctrl+Alt+G` на Linux и Windows, чтобы открыть вкладку **Git**.
-   Если вкладка уже активна, то же сочетание закрывает панель.
-4. Откройте в рабочем пространстве терминал в каталоге Git-репозитория с изменениями.
-   Выберите **Uncommitted changes**, затем изменённый файл, чтобы открыть его в **Git Diff**.
+1. Установите раскладку по [инструкции](INSTALL.md#herdr-power-tools) и выберите `herdr-powertools` в Herdr App.
+2. Откройте рабочее пространство проекта. Используйте **Files**, **Search**, **Git** и **Editor** на панели вкладок.
+3. Выберите файл в **Files**, чтобы открыть **File Editor**. Сохраняйте изменения явно.
+4. Откройте **Git**, выберите **Uncommitted changes**, затем изменённый файл, чтобы открыть **Git Diff**.
+5. Откройте **Power Tools Settings** через палитру команд. В **Features** настройте дополнительные инструменты, в **Look** — внешний вид.
 
-Сверяйте сочетания для своей платформы с [таблицей Herdr T3](vendor/herdr-t3/docs/user/guide.md#keys).
-Часть сочетаний использует `cmd`, часть имеет варианты с `ctrl-alt`.
-О других действиях модов читайте в [документации Herdr T3](vendor/herdr-t3/README.md#what-it-runs).
-Чтобы подключить свои моды, редактируйте [локальную раскладку](herdr/layouts/herdr-t3.json), а не сабмодули.
+| Действие | `keys.json` из Power Tools | `keys.windows.json` из Power Tools |
+| --- | --- | --- |
+| Git | `Cmd+Shift+G` | `Alt+G` |
+| Editor | `Cmd+Shift+E` | `Alt+E` |
+| Поиск по проекту | `Cmd+Shift+F` | `Alt+Shift+F` |
+| Найти файл | `Cmd+O` | `Alt+O` |
+
+Таблица показывает назначения upstream. Установка сохраняет существующие назначения при конфликтах.
+Для Windows, включая Herdr App на Windows из WSL, используйте `keys.windows.json`.
+Полные назначения доступны в [основном keymap](vendor/herdr-powertools/keys.json) и [Windows keymap](vendor/herdr-powertools/keys.windows.json).
+
+Раскладка устанавливается напрямую из [сабмодуля Power Tools](vendor/herdr-powertools/layouts/herdr-powertools.json), без локального патча T3.
+О возможностях и ограничениях читайте в [документации Power Tools](vendor/herdr-powertools/README.md).
+Для собственной раскладки создайте отдельную копию. Повторная установка заменяет `layouts/herdr-powertools.json` исходной версией.
 
 ## Локальная разработка
 

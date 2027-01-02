@@ -6,7 +6,7 @@
 - [Martian Explainer](#martian-explainer)
 - [nono](#nono)
 - [Подключения MCP](#подключения-mcp)
-- [Herdr T3](#herdr-t3)
+- [Herdr Power Tools](#herdr-power-tools)
 
 Если не указано иначе, выполняйте команды из корня репозитория.
 
@@ -167,114 +167,131 @@ nono run --profile ./nono/profiles/madpo.json -- omp
   Адрес по умолчанию: `http://localhost:8765/mcp`. При включённой аутентификации задайте заголовок `Authorization` с Bearer-токеном вне репозитория.
   Проверьте, что `localhost` ведёт к Obsidian. Из WSL может понадобиться доступный адрес хоста.
 
-## Herdr T3
+## Herdr Power Tools
 
-Локальная раскладка использует моды и сочетания клавиш из [Herdr T3](https://github.com/JinJieBeWater/herdr-t3).
-Из [Herdr Power Tools](https://github.com/stefanoginella/herdr-powertools) устанавливаются только Git Panel и Git Diff.
-Установка не включает полную раскладку Power Tools, File Editor, дополнительные темы и Review.
-Для действия **Open in File Editor** установите File Editor отдельно.
+Установка использует полную раскладку [Herdr Power Tools](https://github.com/stefanoginella/herdr-powertools) и все упакованные моды.
+Вне macOS установка пропускает `spotify-mini`: Mini Music работает только на macOS.
+Локальной копии раскладки нет. Источник — `vendor/herdr-powertools/layouts/herdr-powertools.json`.
 
 Ориентируйтесь на Herdr App 0.1.21 или новее: Power Tools разрабатывался на 0.1.21.
 Минимальная совместимая версия для этой сборки отдельно не установлена.
-Для установки нужны Git, `jq`, `rsync` и POSIX-совместимая оболочка.
+Для установки нужны Python 3, Git, `jq` и POSIX-совместимая оболочка.
+`rsync` необязателен: upstream-скрипт использует Python, если `rsync` отсутствует.
+Для работы модов нужны Node.js 18+ и ripgrep в окружении Herdr.
+Для приложения Windows также установите Git for Windows. Его `sh.exe`, Node.js и `rg.exe` должны быть доступны приложению.
 
-### Установка и переход с Madpo
+### Установка и переход с T3 или Madpo
 
 1. Запустите Herdr App хотя бы один раз. Закройте приложение и сделайте резервную копию каталога настроек.
-2. Укажите фактический каталог настроек через `HERDR_APP_HOME`, если он отличается от пути по умолчанию.
-   Для Herdr App на Windows из WSL задайте, например, `export HERDR_APP_HOME='/mnt/c/Users/ИМЯ/.config/herdr-app'`.
-3. Проверьте, что доступен локальный патч `herdr/patches/herdr-t3-git.patch`. Чистый клон его пока не содержит.
-   Без патча не запускайте установку: базовые моды T3 не добавляют вкладку Git в общую панель.
-4. Выполните блок установки. Он загружает оба сабмодуля, проверяет манифесты модов Git и применяет патч во временном каталоге.
-   Команды не меняют файлы сабмодулей. Они перезаписывают раскладку и превью `herdr-t3`.
-   `rsync --delete` удаляет отсутствующие в источнике файлы из синхронизируемых каталогов `t3-*`, `git-panel` и `git-diff`.
-   Остальные каталоги модов установка не затрагивает.
+2. Укажите фактический каталог через `HERDR_APP_HOME`, если он отличается от `${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app`.
+   Для приложения Windows из WSL явно выберите Windows-клавиши и Windows-каталог:
 
    ```sh
-   app="${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}"
+   export HERDR_APP_HOME='/mnt/c/Users/ИМЯ/.config/herdr-app'
+   export HERDR_KEYS_FILE="$PWD/vendor/herdr-powertools/keys.windows.json"
+   ```
+
+   Замените `ИМЯ` и проверьте фактический путь настроек Windows.
+   WSL не определяет целевую платформу приложения: без переопределения блок использует upstream `keys.json`.
+   `HERDR_KEYS_FILE` также позволяет явно выбрать другой совместимый файл сочетаний.
+   Для нативной установки Windows используйте [upstream-инструкцию и `docs/install-windows.py`](vendor/herdr-powertools/README.md#install).
+   Это отдельная процедура Windows, а не команда для выполнения через WSL.
+3. Проверьте файл `post-sync` в выбранном каталоге настроек, если файл существует.
+   Upstream-синхронизация может выполнить этот пользовательский обработчик.
+   Обработчик способен изменять настройки; согласуйте его действия перед установкой.
+4. Выполните блок из корня репозитория:
+
+   ```sh
    (
      set -eu
-     patch=herdr/patches/herdr-t3-git.patch
-     if [ ! -f "$patch" ]; then
-       printf 'Нет локального патча: %s\n' "$patch" >&2
-       exit 1
-     fi
-     git submodule update --init -- vendor/herdr-t3 vendor/herdr-powertools
-     src=vendor/herdr-t3
-     packages=vendor/herdr-powertools/packages
-     test -d "$app"
-     for name in git-panel git-diff; do
-       manifest="$packages/$name/mods/$name/mod.json"
-       jq -es 'length == 1 and (.[0] | type == "object")' "$manifest"
-     done >/dev/null
-
-     panel_mods='t3-actions t3-chrome t3-files t3-tabs'
-     for name in $panel_mods; do
-       if ! cmp -s "$src/shared/panel.js" "$src/mods/$name/panel.js"; then
-         printf 'Не удалось подтвердить совпадение shared/panel.js и mods/%s/panel.js.\n' "$name" >&2
+     for tool in git python3 jq; do
+       command -v "$tool" >/dev/null 2>&1 || {
+         printf 'Не найдена команда: %s\n' "$tool" >&2
          exit 1
-       fi
-     done
-
-     stage=$(mktemp -d)
-     tmp=
-     trap 'set +e; rm -rf -- "$stage"; [ -z "$tmp" ] || rm -f -- "$tmp"' 0
-     trap 'exit 1' HUP INT TERM
-     mkdir -p "$stage/shared" "$stage/mods/t3-chrome" "$stage/mods/t3-tabs"
-     cp "$src/shared/panel.js" "$stage/shared/panel.js"
-     cp "$src/mods/t3-chrome/main.js" "$stage/mods/t3-chrome/main.js"
-     cp "$src/mods/t3-tabs/main.js" "$stage/mods/t3-tabs/main.js"
-     (
-       cd "$stage"
-       GIT_CEILING_DIRECTORIES="$(dirname "$(pwd -P)")" git apply --no-index
-     ) < "$patch"
-
-     keys="$app/keys.json"
-     tmp=$(mktemp "$app/.herdr-t3-keys.XXXXXX")
-     old=/dev/null
-     if [ -e "$keys" ]; then old="$keys"; fi
-     jq -es --slurpfile t3 "$src/keys.json" '
-       if length <= 1 and all(.[]; type == "object") and
-         ($t3 | length == 1 and (.[0] | type == "object"))
-       then (.[0] // {}) * $t3[0] * {
-         "layout:herdr-t3": {
-           "ctrl-cmd-g": "t3-tabs.git",
-           "ctrl-alt-g": "t3-tabs.git"
-         }
        }
-       else error("Expected JSON objects") end
+     done
+
+     app="${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}"
+     test -d "$app"
+     git submodule update --init -- vendor/herdr-powertools
+     src=vendor/herdr-powertools
+     incoming="${HERDR_KEYS_FILE:-$src/keys.json}"
+     keys="$app/keys.json"
+     old=/dev/null
+     if [ -e "$keys" ] || [ -L "$keys" ]; then old="$keys"; fi
+
+     tmp=$(mktemp "$app/.herdr-powertools-keys.XXXXXX")
+     trap 'rm -f "$tmp"' 0
+     trap 'exit 1' HUP INT TERM
+     jq -es --slurpfile incoming "$incoming" '
+       def keymap:
+         if type == "object"
+         then all(.[]; type == "object")
+         else false end;
+       if length <= 1 and all(.[]; keymap) and
+         ($incoming | length == 1 and all(.[]; keymap))
+       then
+         reduce ($incoming[0] | to_entries[]) as $section
+           (.[0] // {};
+            .[$section.key] = ($section.value + (.[$section.key] // {})))
+       else error("Expected keymap objects with object-valued sections") end
      ' "$old" > "$tmp"
-     mkdir -p "$app/layouts" "$app/mods"
-     cp herdr/layouts/herdr-t3.json herdr/layouts/herdr-t3.svg "$app/layouts/"
-     for mod in "$src"/mods/t3-*/; do
-       rsync -a --delete "$mod" "$app/mods/$(basename "$mod")/"
-     done
-     for name in $panel_mods; do
-       cp "$stage/shared/panel.js" "$app/mods/$name/panel.js"
-     done
-     for name in t3-chrome t3-tabs; do
-       cp "$stage/mods/$name/main.js" "$app/mods/$name/main.js"
-     done
-     for name in git-panel git-diff; do
-       rsync -a --delete "$packages/$name/mods/$name/" "$app/mods/$name/"
-     done
-     mv "$tmp" "$keys"
+
+     case "$(uname -s)" in
+       Darwin) python3 "$src/docs/sync-mods.py" --home "$app" ;;
+       *) python3 "$src/docs/sync-mods.py" --home "$app" --skip spotify-mini ;;
+     esac
+     mv -f "$tmp" "$keys"
    )
    ```
 
-   Установка атомарно заменяет `keys.json` после копирования. Сочетания T3 заменяют совпадающие записи в тех же секциях.
-   Остальные записи сохраняются. В `layout:herdr-t3` сочетания `ctrl-cmd-g` и `ctrl-alt-g` назначаются на `t3-tabs.git`.
-   Если эти сочетания нужны для других действий, заранее сохраните свои назначения и переназначьте конфликтующие сочетания.
-5. Запустите Herdr App и выберите `herdr-t3` в списке раскладок. Проверьте **Inbox**, **Files** и [панель Git](USAGE.md#панель-git-в-herdr-t3).
-6. Если переходите с Madpo, закройте Herdr App. Перенесите `layouts/herdr-madpo.json`, `layouts/herdr-madpo.svg` и установленные моды Madpo в резервную копию.
-   Перенесите `mods/git-graph` и `mods/review-assistant`, если не используете их в других раскладках.
-   Уберите из `keys.json` секции `layout:herdr-madpo` и `mod:madpo-*`. Настройки раскладки Madpo не переносятся.
+   Команда инициализирует только `vendor/herdr-powertools` на версии, закреплённой в репозитории.
+   Она не обновляет сабмодуль до последней версии upstream.
+   Синхронизация копирует полную раскладку и зеркалирует каталоги управляемых модов.
+   Лишние файлы внутри этих каталогов удаляются. Остальные каталоги модов остаются без изменений.
+   Блок не копирует дополнительные темы и настройки.
+   Синхронизация может выполнить `post-sync`; его изменения зависят от вашего обработчика.
 
-### Обновление Herdr T3
+   Файлы сочетаний должны содержать JSON-объекты, где каждая секция содержит объект назначений.
+   Отсутствующий или пустой существующий `keys.json` считается пустой картой.
+   Пустой исходный файл `HERDR_KEYS_FILE` недопустим.
+   Слияние добавляет недостающие секции и клавиши, сохраняя все существующие назначения при совпадениях.
+   Конфликтующие действия Power Tools автоматически не заменяют ваши действия.
+   Сравните выбранный исходный файл с `keys.json` и разрешите конфликты вручную.
 
-1. Обновите репозиторий. Если версия Herdr T3 изменилась, сравните её раскладку с локальной и перенесите нужные изменения вручную.
-2. Закройте Herdr App и сделайте резервную копию настроек. Повторите шаги 3–4 установки.
-   Копировать только `herdr-t3.json` недостаточно. Для общей панели нужны обновлённые моды и сочетания клавиш.
-3. Запустите Herdr App и [проверьте Git Panel и Git Diff](USAGE.md#панель-git-в-herdr-t3).
+   Блок атомарно заменяет `keys.json` только после успешной синхронизации.
+   При ошибке временный файл удаляется, исходный `keys.json` остаётся без изменений со стороны блока.
+   Изменения модов при ошибке не откатываются.
+   Upstream сообщает об ошибке `post-sync`, но не обязательно завершает синхронизацию с ошибкой.
+5. Запустите Herdr App и выберите `herdr-powertools` в списке раскладок интерфейса.
+6. Проверьте **Files**, **Editor**, **Search**, **Git** и **Diff** на небольшом рабочем репозитории.
+   Откройте файл из Files, найдите текст через Search и просмотрите изменение через Git → Diff.
+   Проверяйте сохранение в Editor только на временном файле.
 
-Не запускайте `vendor/herdr-t3/scripts/update.sh`: он заменит локальную раскладку версией из сабмодуля.
+### Удаление прежней установки T3 или Madpo
+
+1. Закройте Herdr App. Сохраните резервную копию настроек, раскладок, модов и `keys.json`.
+2. Перенесите установленные `layouts/herdr-t3.json`, `layouts/herdr-t3.svg`, `layouts/herdr-madpo.json` и `layouts/herdr-madpo.svg` в резервную копию.
+   Сначала убедитесь, что эти раскладки больше не нужны.
+3. Проверьте моды `t3-*`, `madpo-*`, `git-graph` и `review-assistant` в каталоге приложения.
+   Удаляйте или переносите мод только тогда, когда другие раскладки его не используют.
+   Не удаляйте `git-panel` и `git-diff`: они входят в Power Tools.
+4. Удалите ненужные секции `layout:herdr-t3`, `layout:herdr-madpo`, `mod:t3-*` и `mod:madpo-*` из `keys.json` вручную.
+   Сначала проверьте, что секции и отдельные назначения не нужны другим раскладкам.
+   Проверьте также старые назначения в `global`. Не удаляйте всю секцию.
+5. Сохраните настройки и повторно проверьте Power Tools.
+
+Автоматического удаления файлов пользовательского каталога нет.
+Сабмодуль `vendor/herdr-t3` и прежние локальные файлы раскладки больше не поставляются.
+
+### Обновление Herdr Power Tools
+
+1. Обновите основной репозиторий до выбранной версии.
+2. Закройте Herdr App и сделайте резервную копию настроек.
+3. Повторно задайте нужные `HERDR_APP_HOME` и `HERDR_KEYS_FILE`. Для Windows из WSL используйте пример выше.
+4. Повторите блок установки: `git submodule update --init -- vendor/herdr-powertools` выберет закреплённую версию.
+   Не используйте `git pull` внутри сабмодуля или `git submodule update --remote` для этого процесса.
+5. Сравните исходный файл сочетаний с `keys.json` и разрешите новые конфликты вручную.
+6. Запустите Herdr App и повторите проверку Files, Editor, Search, Git и Diff.
+
+Не запускайте старые скрипты установки или обновления T3: они могут вернуть прежнюю раскладку.

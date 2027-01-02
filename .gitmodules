@@ -2,10 +2,6 @@
 	path = vendor/martian-explainer
 	url = https://github.com/evilmartians/martian-explainer.git
 	branch = plugin
-[submodule "vendor/herdr-t3"]
-	path = vendor/herdr-t3
-	url = https://github.com/JinJieBeWater/herdr-t3.git
-	branch = main
 [submodule "vendor/herdr-powertools"]
 	path = vendor/herdr-powertools
 	url = https://github.com/stefanoginella/herdr-powertools.git
