@@ -58,7 +58,15 @@
       "/var/tmp",
 
       "/base",
-      "$HOME/.bb"
+      "$HOME/.bb",
+      "/mnt/f/pet-projects",
+      "$HOME/.local/lib/node_modules",
+      "$HOME/.local/share/martian-explainer",
+      "$HOME/.local/share/pnpm",
+      "$HOME/.cache/pnpm",
+      "$XDG_RUNTIME_DIR",
+      "$HOME/.config/pnpm",
+      "/mnt/f/pet-projects/.pnpm-store"
     ],
     "read": [
       "/etc",
@@ -68,7 +76,8 @@
       "$XDG_DATA_HOME/fnm",
       "$XDG_DATA_HOME/pnpm",
       "$HOME/.local/lib/node_modules",
-      "$HOME/.local/share/martian-explainer"
+      "/mnt/f",
+      "/mnt/f/pet-projects"
     ],
     "allow_file": [
       "$XDG_CONFIG_HOME/go/env",
@@ -111,10 +120,11 @@
       "*.googleapis.com",
       "cdn.playwright.dev",
       "playwright.download.prss.microsoft.com",
+      "*.penpot.app",
+      "penpot.app",
 
-      "design.penpot.app",
-
-      "127.0.0.1"
+      "127.0.0.1",
+      "*.dev"
     ],
     "open_port": [
       3000,
@@ -125,7 +135,8 @@
       8000,
       8080,
       8765,
-      38886
+      38886,
+      4173
     ],
     "open_port_range": [
       [44620, 51010]

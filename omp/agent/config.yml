@@ -71,5 +71,6 @@ memory:
   backend: local
 
 mcp:
+  shared: false
   acpServers:
     - penpot
